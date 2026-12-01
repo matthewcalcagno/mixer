@@ -1,0 +1,27 @@
+plugins/source-control/client/generated/editor-html.ts
+  s_9b7595786f13e9::t_42b460fe8acfc5 2
+plugins/source-control/client/web.ts
+  s_9b7595786f13e9::t_c79aec81b48faa 5-9,145,169,206-208
+plugins/source-control/scripts/editor-entry.mjs
+  s_9b7595786f13e9::t_58da7101f2db6b 3,42,120-130,134-138,160,224-225,228
+plugins/source-control/scripts/editor-preview.mjs
+  s_9b7595786f13e9::t_b67ec5756257b0 32-44
+plugins/source-control/scripts/test-editor.mjs
+  s_9b7595786f13e9::t_0895c2ec167a8a 27-43,58-59,116-122
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3340cb98c31f43bb598d62cb181ca4e2ca9690c2",
+  "prompts": {},
+  "sessions": {
+    "s_9b7595786f13e9": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dcf66660dffe68Dbb86CDpj8eJ",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Matthew Calcagno <matthewcal@ext.inditex.com>"
+    }
+  }
+}
