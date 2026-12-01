@@ -45,12 +45,11 @@ export function statusMessage(state: SearchState): string {
 }
 export function limitMessage(reason: SearchResult["limitReason"]): string {
   switch (reason) {
-    case "results":
-      return "Showing the first 1,000 matches. Narrow your query or file filters.";
     case "output":
       return "Search output limit reached. Narrow your query or file filters.";
     case "timeout":
       return "Search timed out. Narrow your query or file filters.";
+    case "results":
     case null:
       return "";
   }

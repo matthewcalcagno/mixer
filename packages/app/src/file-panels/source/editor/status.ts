@@ -1,14 +1,18 @@
 import type { LanguageMode } from "./language-modes";
 import type { LayoutRectangle } from "react-native";
+import type { z } from "zod";
+import type { editorIndentationSchema } from "./monaco/messages";
 
 export interface EditorLanguageState {
   id: string;
   modes: LanguageMode[];
+  indentation?: z.infer<typeof editorIndentationSchema>;
 }
 export interface EditorStatusEntry extends EditorLanguageState {
   key: string;
   filename: string;
   selectLanguage(mode: string | null): void;
+  openIndentationPicker?(): void;
   focus(): void;
   quickPickBounds?(): LayoutRectangle | null;
 }
@@ -27,7 +31,10 @@ export const editorStatus = {
   },
   register(
     key: string,
-    controls: Pick<EditorStatusEntry, "filename" | "selectLanguage" | "focus" | "quickPickBounds">,
+    controls: Pick<
+      EditorStatusEntry,
+      "filename" | "selectLanguage" | "openIndentationPicker" | "focus" | "quickPickBounds"
+    >,
   ) {
     const owner = {};
     owners.set(key, owner);

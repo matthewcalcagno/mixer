@@ -8,13 +8,14 @@ import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
 interface StatusEntryProps {
   label: string;
-  tooltip: string;
+  tooltip?: string;
   accessibilityLabel?: string;
   icon?: ReactNode;
   color: string;
   onPress?: () => void;
   disabled?: boolean;
   pending?: boolean;
+  expanded?: boolean;
   testID?: string;
 }
 export function StatusEntry({
@@ -26,6 +27,7 @@ export function StatusEntry({
   onPress,
   disabled = false,
   pending = false,
+  expanded,
   testID,
 }: StatusEntryProps) {
   const [hovered, setHovered] = useState(false);
@@ -33,8 +35,8 @@ export function StatusEntry({
   const leave = useCallback(() => setHovered(false), []);
   const textStyle = useMemo(() => ({ color }), [color]);
   const state = useMemo(
-    () => ({ disabled: disabled || pending, busy: pending }),
-    [disabled, pending],
+    () => ({ disabled: disabled || pending, busy: pending, expanded }),
+    [disabled, pending, expanded],
   );
   const itemStyle = useCallback(
     ({ pressed }: { pressed: boolean }) => [
@@ -44,28 +46,30 @@ export function StatusEntry({
     ],
     [hovered, disabled],
   );
+  const entry = (
+    <PressHighlight
+      accessibilityRole={onPress ? "button" : "text"}
+      accessibilityLabel={accessibilityLabel ?? tooltip ?? label}
+      accessibilityState={state}
+      disabled={disabled || pending}
+      onPress={onPress}
+      onHoverIn={enter}
+      onHoverOut={leave}
+      style={itemStyle}
+      testID={testID}
+    >
+      {pending ? <LoadingSpinner color={color} size={12} /> : icon}
+      {!!label && (
+        <Text style={[styles.text, textStyle]} numberOfLines={1}>
+          {label}
+        </Text>
+      )}
+    </PressHighlight>
+  );
+  if (!tooltip) return entry;
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
-        <PressHighlight
-          accessibilityRole={onPress ? "button" : "text"}
-          accessibilityLabel={accessibilityLabel ?? tooltip}
-          accessibilityState={state}
-          disabled={disabled || pending}
-          onPress={onPress}
-          onHoverIn={enter}
-          onHoverOut={leave}
-          style={itemStyle}
-          testID={testID}
-        >
-          {pending ? <LoadingSpinner color={color} size={12} /> : icon}
-          {!!label && (
-            <Text style={[styles.text, textStyle]} numberOfLines={1}>
-              {label}
-            </Text>
-          )}
-        </PressHighlight>
-      </TooltipTrigger>
+      <TooltipTrigger asChild>{entry}</TooltipTrigger>
       <TooltipContent side="top">
         <Text style={styles.tooltip}>{tooltip}</Text>
       </TooltipContent>

@@ -45,11 +45,8 @@ import {
   waitForWorkspaceInSidebar,
   workspaceDeckEntryLocator,
 } from "../support/helpers/workspace-ui";
-import {
-  openSessions,
-  clickSessionRow,
-  expectWorkspaceTabVisible,
-} from "../support/helpers/archive-tab";
+import { openCommandCenter } from "../support/helpers/command-center";
+import { expectWorkspaceTabVisible } from "../support/helpers/archive-tab";
 import { expectInFlightForkAvailable } from "../support/helpers/assistant-fork";
 import {
   scrollTimelineToNewestLoadedEdge,
@@ -447,8 +444,10 @@ async function visitEvictionWorkspaces(
   agents: readonly { agentId: string }[],
 ): Promise<void> {
   for (const [index, agent] of agents.entries()) {
-    await openSessions(page);
-    await clickSessionRow(page, `Workspace eviction ${index + 1}.`);
+    const commands = await openCommandCenter(page);
+    const title = `Workspace eviction ${index + 1}.`;
+    await commands.getByTestId("command-center-input").fill(title);
+    await commands.getByText(title, { exact: true }).click();
     await expectWorkspaceTabVisible(page, agent.agentId);
     await expectComposerVisible(page);
   }

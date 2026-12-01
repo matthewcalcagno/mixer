@@ -7,8 +7,6 @@ const APP_SETTINGS_KEY = "@mixer:app-settings";
 
 /** Persisted nav key -> the testID the app shell renders that item with. */
 const SHELL_ROW_TEST_IDS = {
-  "new-workspace": "sidebar-global-new-workspace",
-  history: "sidebar-sessions",
   search: "sidebar-search",
 } as const;
 
@@ -31,8 +29,6 @@ function settingsRow(page: Page, key: SidebarNavKey): Locator {
 
 function itemLabel(key: SidebarNavKey): string {
   return {
-    "new-workspace": "New workspace",
-    history: "History",
     search: "Search",
   }[key];
 }
@@ -79,10 +75,6 @@ export async function leaveSettings(page: Page): Promise<void> {
   await clickSettingsBackToWorkspace(page);
 }
 
-export async function moveSidebarNavItemUp(page: Page, key: SidebarNavKey): Promise<void> {
-  await settingsRow(page, key).getByRole("button", { name: "Move up", exact: true }).click();
-}
-
 export async function setSidebarNavItemVisible(
   page: Page,
   key: SidebarNavKey,
@@ -123,7 +115,7 @@ export async function expectSidebarItemHidden(page: Page, key: SidebarNavKey): P
   await expect(page.locator(`[data-testid="${SHELL_ROW_TEST_IDS[key]}"]:visible`)).toHaveCount(0);
 }
 
-export async function expectStoredSidebarNav(
+export async function expectStoredBuiltinSidebarNav(
   page: Page,
   expected: SidebarNavPreference[],
 ): Promise<void> {
@@ -132,7 +124,10 @@ export async function expectStoredSidebarNav(
       () =>
         page.evaluate((key) => {
           const raw = localStorage.getItem(key);
-          return raw ? (JSON.parse(raw).sidebarNavItems ?? null) : null;
+          const items: SidebarNavPreference[] | undefined = raw
+            ? JSON.parse(raw).sidebarNavItems
+            : undefined;
+          return items?.filter((item) => !item.key.startsWith("plugin:")) ?? null;
         }, APP_SETTINGS_KEY),
       { timeout: 15_000 },
     )

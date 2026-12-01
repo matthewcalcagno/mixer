@@ -148,6 +148,7 @@ export interface PluginAgentPanelParams {
 export interface PluginFilePanelParams {
   readonly path: string;
   readonly lineStart?: number;
+  readonly columnStart?: number;
   readonly lineEnd?: number;
 }
 export interface PluginWorkspacePanelProps extends PluginPanelProps<PluginWorkspacePanelParams> {

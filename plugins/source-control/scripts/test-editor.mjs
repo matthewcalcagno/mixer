@@ -35,6 +35,12 @@ try {
     return { x: outer.left + range.left + 3, y: outer.top + range.top + 6 };
   })()`);
   assert.ok(diagnosticPoint, "Only the modified pane should show the workspace error");
+  assert.equal(
+    evaluate(
+      `(() => { const frame = document.querySelector('iframe'); const message = frame.contentDocument.querySelector('.editor.modified .mixer-error-lens-error'); return message && frame.contentWindow.getComputedStyle(message, '::after').content; })()`,
+    ),
+    "\"Cannot find module 'classnames'.\"",
+  );
   browser("mouse", "move", String(diagnosticPoint.x), String(diagnosticPoint.y));
   browser(
     "wait",

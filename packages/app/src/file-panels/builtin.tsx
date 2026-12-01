@@ -17,7 +17,7 @@ function SourcePanel(props: PluginFilePanelProps) {
 
 /** Markdown: the text file panel with the rendered document as its Preview. */
 function MarkdownPanel(props: PluginFilePanelProps) {
-  return <TextFilePanel {...props} preview={MarkdownPreview} />;
+  return <TextFilePanel {...props} preview={MarkdownPreview} previewInTabBar />;
 }
 
 /** HTML: the text file panel with the sandboxed page as its Preview. */

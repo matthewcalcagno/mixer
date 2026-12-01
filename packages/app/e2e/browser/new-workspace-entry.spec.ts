@@ -457,7 +457,9 @@ test.describe("New workspace entry points", () => {
     }
   });
 
-  test("the global new-workspace button opens the New Workspace screen", async ({ page }) => {
+  test("New workspace opens from the command center without a top-level sidebar row", async ({
+    page,
+  }) => {
     const seeded: SeededWorkspace = await seedWorkspace({ repoPrefix: "entry-global-button-" });
 
     try {
@@ -485,8 +487,7 @@ test.describe("New workspace entry points", () => {
         workspaceId: seeded.workspaceId,
       });
 
-      const globalButton = page.getByTestId("sidebar-global-new-workspace");
-      await expect(globalButton).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByTestId("sidebar-global-new-workspace")).toHaveCount(0);
 
       await openGlobalNewWorkspaceComposer(page);
       await expect(page.getByTestId("host-chooser")).toHaveCount(0);

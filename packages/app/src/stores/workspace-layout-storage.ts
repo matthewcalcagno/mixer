@@ -32,6 +32,7 @@ const WorkspaceTabTargetStorageSchema = z.discriminatedUnion("kind", [
     kind: z.literal("file"),
     path: z.string(),
     lineStart: z.number().int().positive().optional(),
+    columnStart: z.number().int().positive().optional(),
     lineEnd: z.number().int().positive().optional(),
   }),
   z.strictObject({

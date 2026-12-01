@@ -114,9 +114,12 @@ export class GitAnnotations implements monaco.IDisposable {
     this.disposables.push(
       model.onDidChangeContent(() => {
         this.generation++;
+        const hadBlame = this.blame?.kind === "ready";
         this.blame = null;
-        this.renderLine();
-        this.lensesChanged.fire(this.provider);
+        if (hadBlame || !this.configuration.gitAnnotations) this.renderLine();
+        if (hadBlame && this.configuration.preferences.gitCodeLens) {
+          this.lensesChanged.fire(this.provider);
+        }
         if (this.refreshTimer) clearTimeout(this.refreshTimer);
         this.refreshTimer = setTimeout(() => {
           this.refreshTimer = null;

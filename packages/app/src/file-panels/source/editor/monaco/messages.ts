@@ -3,6 +3,13 @@ import { monacoViewStateSchema } from "../persistence";
 import { editorPreferencesSchema } from "../preferences";
 import { LanguageProviderSchema } from "@mixer/protocol/language-services";
 import { languageModeSchema } from "../language-modes";
+import { bufferEditsSchema } from "../buffer-edits";
+
+export const editorIndentationSchema = z.object({
+  insertSpaces: z.boolean(),
+  tabSize: z.number().int().positive(),
+  indentSize: z.number().int().positive(),
+});
 
 export const monacoThemeSchema = z.object({
   colorScheme: z.enum(["light", "dark"]),
@@ -22,6 +29,7 @@ export const editorConfigurationSchema = z.object({
   content: z.string(),
   revision: z.number().int().nonnegative(),
   bufferVersion: z.number().int().nonnegative(),
+  incrementalBufferChanges: z.boolean().optional(),
   lineSeparator: z.enum(["\n", "\r\n", "\r"]),
   theme: monacoThemeSchema,
   vimEnabled: z.boolean(),
@@ -36,12 +44,26 @@ export const editorConfigurationSchema = z.object({
   initialLocation: z
     .object({
       lineStart: z.number().int().positive(),
+      columnStart: z.number().int().positive().optional(),
       lineEnd: z.number().int().positive().optional(),
     })
     .optional(),
 });
 
 export const editorCommandSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("open-indentation-picker") }),
+  z.object({ type: z.literal("recover-draft") }),
+  z.object({
+    type: z.literal("apply-buffer-edits"),
+    edits: bufferEditsSchema,
+    revision: z.number().int().nonnegative(),
+    bufferVersion: z.number().int().positive(),
+  }),
+  z.object({
+    type: z.literal("acknowledge-change"),
+    revision: z.number().int().positive(),
+    bufferVersion: z.number().int().nonnegative(),
+  }),
   z.object({ type: z.literal("cancel-language-progress") }),
   z.object({ type: z.literal("focus") }),
   z.object({
@@ -74,6 +96,7 @@ export const editorCommandSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("reveal"),
     lineStart: z.number().int().positive(),
+    columnStart: z.number().int().positive().optional(),
     lineEnd: z.number().int().positive().optional(),
   }),
 ]);
@@ -84,6 +107,7 @@ export const editorEventSchema = z.discriminatedUnion("type", [
     filename: z.string(),
     id: z.string().max(64),
     modes: z.array(languageModeSchema).max(512),
+    indentation: editorIndentationSchema,
   }),
   z.object({
     type: z.literal("git-blame-request"),
@@ -109,6 +133,7 @@ export const editorEventSchema = z.discriminatedUnion("type", [
     lineEnd: z.number().int().positive(),
   }),
   z.object({ type: z.literal("booted") }),
+  z.object({ type: z.literal("request-buffer-snapshot") }),
   z.object({ type: z.literal("ready") }),
   z.object({ type: z.literal("view-state"), state: monacoViewStateSchema }),
   z.object({ type: z.literal("view-state-error"), message: z.string() }),
@@ -120,6 +145,13 @@ export const editorEventSchema = z.discriminatedUnion("type", [
     revision: z.number().int().positive(),
     baseVersion: z.number().int().nonnegative(),
   }),
+  z.object({
+    type: z.literal("buffer-edits"),
+    edits: bufferEditsSchema,
+    revision: z.number().int().positive(),
+    baseVersion: z.number().int().nonnegative(),
+  }),
+  z.object({ type: z.literal("rejected-draft"), content: z.string() }),
   z.object({ type: z.literal("vim"), mode: z.string().nullable() }),
   z.object({ type: z.literal("error"), message: z.string() }),
 ]);

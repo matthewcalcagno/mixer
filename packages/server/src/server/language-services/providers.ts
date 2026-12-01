@@ -27,7 +27,7 @@ export function builtinLanguageServers(): LanguageServerRegistration[] {
         disableAutomaticTypingAcquisition: true,
         maxTsServerMemory: 3072,
         tsserver: {
-          path: path.join(languageServerPackageRoot("typescript"), "lib/tsserver.js"),
+          fallbackPath: path.join(languageServerPackageRoot("typescript"), "lib/tsserver.js"),
           useSyntaxServer: "never",
           logVerbosity: "off",
         },

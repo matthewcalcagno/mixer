@@ -34,6 +34,28 @@ import { LanguageWatchedFiles } from "./watched-files.js";
 import { moveWorkspaceFile } from "./move.js";
 
 const documentParams = z.object({ textDocument: z.object({ uri: z.string() }) });
+const languageInitializeParams = z.object({
+  documentUri: z.url({ protocol: /^file$/ }).optional(),
+});
+
+async function workspaceTsserver(root: string, documentUri: string): Promise<string | undefined> {
+  let directory: string;
+  try {
+    directory = await realpath(path.dirname(fileURLToPath(documentUri)));
+  } catch {
+    return undefined;
+  }
+  if (!directory) return undefined;
+  const relative = path.relative(root, directory);
+  if (relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative))
+    return undefined;
+  for (let current = directory; current !== root; current = path.dirname(current)) {
+    const candidate = path.join(current, "node_modules", "typescript", "lib", "tsserver.js");
+    const installed = await realpath(candidate).catch(() => undefined);
+    if (installed) return candidate;
+  }
+  return undefined;
+}
 const openedDocument = z.object({
   textDocument: z.object({
     uri: z.string(),
@@ -142,7 +164,13 @@ export class WorkspaceLanguageSession {
         server: null,
       };
       activeLanguageServers.add(lease);
-      const pending = this.start(input.workspaceId, input.language, lease);
+      const initialization = languageInitializeParams.safeParse(input.params);
+      const pending = this.start(
+        input.workspaceId,
+        input.language,
+        lease,
+        initialization.data?.documentUri,
+      );
       entry = { lease, pending };
       this.servers.set(key, entry);
       void pending.catch(() => {
@@ -167,14 +195,16 @@ export class WorkspaceLanguageSession {
     workspaceId: string,
     language: Language,
     lease: ServerLease,
+    documentUri: string | undefined,
   ): Promise<WorkspaceLanguageServer> {
-    return initializeLanguageServer(() => this.startNow(workspaceId, language, lease));
+    return initializeLanguageServer(() => this.startNow(workspaceId, language, lease, documentUri));
   }
 
   private async startNow(
     workspaceId: string,
     language: Language,
     lease: ServerLease,
+    documentUri: string | undefined,
   ): Promise<WorkspaceLanguageServer> {
     const directory = await this.options.getWorkspaceRoot(workspaceId);
     if (!directory) throw new Error("Workspace directory is unavailable");
@@ -192,6 +222,14 @@ export class WorkspaceLanguageSession {
         .replaceAll("${workspaceUri}", pathToFileURL(root).href)
         .replaceAll("${serverData}", JSON.stringify(serverData).slice(1, -1)),
     ) as LanguageServerRegistration;
+    if (registration.id === "typescript" && documentUri) {
+      const tsserver = await workspaceTsserver(root, documentUri);
+      if (tsserver) {
+        const options = expanded.initializationOptions ?? {};
+        const defaults = z.record(z.string(), z.unknown()).parse(options.tsserver);
+        expanded.initializationOptions = { ...options, tsserver: { ...defaults, path: tsserver } };
+      }
+    }
     if (this.disposed || lease.controller.signal.aborted)
       throw new Error("Language service session is closed");
     const server = new WorkspaceLanguageServer(
@@ -617,7 +655,12 @@ class WorkspaceLanguageServer {
             multilineTokenSupport: false,
           },
           rename: { prepareSupport: true },
-          publishDiagnostics: { versionSupport: true },
+          // Language servers omit Unnecessary (1) and Deprecated (2) tags without this capability.
+          publishDiagnostics: {
+            versionSupport: true,
+            relatedInformation: true,
+            tagSupport: { valueSet: [1, 2] },
+          },
           diagnostic: { dynamicRegistration: true, relatedDocumentSupport: false },
           documentSymbol: { hierarchicalDocumentSymbolSupport: true },
           codeAction: {
@@ -847,7 +890,7 @@ class WorkspaceLanguageServer {
             if (this.diagnosticRequests.get(uri) === token) this.diagnosticRequests.delete(uri);
             token.dispose();
           });
-      }, 150),
+      }, 75),
     );
   }
 

@@ -5,6 +5,7 @@ import {
   providerForLanguage,
   type LanguageProvider,
 } from "@mixer/protocol/language-services";
+import { openIndentationPicker } from "./indentation-picker.js";
 import { GitAnnotations } from "./git-annotations";
 import { installErrorLens } from "./plugins/error-lens";
 import { monacoThemeColors } from "./theme-colors";
@@ -27,6 +28,7 @@ import {
 import { isEditorCancellation } from "./errors";
 import {
   editorCommandSchema,
+  type EditorCommand,
   type EditorConfiguration,
   type EditorEvent,
   type MonacoTheme,
@@ -73,7 +75,9 @@ let diffEditor: monaco.editor.IStandaloneDiffEditor | null = null;
 let diffModels: monaco.editor.ITextModel[] = [];
 let diffViewModel: monaco.editor.IDiffEditorViewModel | null = null;
 let stateTimer: ReturnType<typeof setTimeout> | null = null;
-let pendingReveal: { lineStart: number; lineEnd?: number } | null = null;
+let layoutHighlightFrame: number | undefined;
+type RevealLocation = NonNullable<EditorConfiguration["initialLocation"]>;
+let pendingReveal: RevealLocation | null = null;
 
 function saveViewState() {
   if (stateTimer) clearTimeout(stateTimer);
@@ -82,22 +86,28 @@ function saveViewState() {
   if (state) emit({ type: "view-state", state });
 }
 
-function reveal(location: { lineStart: number; lineEnd?: number }) {
+function scheduleViewStateSave() {
+  if (stateTimer === null) stateTimer = setTimeout(saveViewState, 75);
+}
+
+function reveal(location: RevealLocation) {
   if (!editor || !textModel) {
     pendingReveal = location;
     return;
   }
   const start = Math.min(location.lineStart, textModel.getLineCount());
   const end = Math.max(start, Math.min(location.lineEnd ?? start, textModel.getLineCount()));
+  const column = Math.min(location.columnStart ?? 1, textModel.getLineMaxColumn(start));
   editor.setSelection({
     startLineNumber: start,
-    startColumn: 1,
+    startColumn: column,
     endLineNumber: end,
-    endColumn: end === start ? 1 : textModel.getLineMaxColumn(end),
+    endColumn: end === start ? column : textModel.getLineMaxColumn(end),
   });
-  editor.revealLineInCenter(start, monaco.editor.ScrollType.Immediate);
+  editor.revealPositionInCenter({ lineNumber: start, column }, monaco.editor.ScrollType.Immediate);
 }
 let editorOwnsHistory = false;
+let incrementalBufferChanges = false;
 function changeHistory(redo: boolean) {
   if (!editorOwnsHistory) {
     emit({ type: "history", redo });
@@ -170,6 +180,7 @@ async function configureTheme(theme: MonacoTheme) {
     colors: monacoThemeColors({
       "editor.background": theme.background,
       "editor.foreground": theme.foreground,
+      "editorUnnecessaryCode.opacity": theme.colorScheme === "dark" ? "#0000008c" : "#00000077",
       "editorCursor.foreground": theme.cursor,
       "editorLineNumber.foreground": editorLineNumberColors(theme.colorScheme).inactive,
       "editorLineNumber.activeForeground": editorLineNumberColors(theme.colorScheme).active,
@@ -265,6 +276,7 @@ async function configureProviderLanguage(configuration: EditorConfiguration): Pr
 
 async function configure(configuration: EditorConfiguration) {
   editorOwnsHistory = configuration.historyOwner === "editor";
+  incrementalBufferChanges = configuration.incrementalBufferChanges === true;
   extendedLanguageFeatures = configuration.extendedLanguageFeatures === true;
   languageProviders = configuration.projectLanguageServices
     ? (configuration.languageProviders ?? LEGACY_LANGUAGE_PROVIDERS)
@@ -272,14 +284,19 @@ async function configure(configuration: EditorConfiguration) {
   const language = await configureProviderLanguage(configuration);
   await configureTheme(configuration.theme);
   if (disposed) return;
-  lineSeparator = configuration.lineSeparator;
+  const { tabSize, insertSpaces, detectIndentation } = configuration.preferences;
+  const indentationDefaults = { tabSize, insertSpaces, detectIndentation };
   if (!editor) {
+    lineSeparator = configuration.lineSeparator;
     const host = document.getElementById("editor");
     if (!host) throw new Error("Source editor container is missing.");
     const path = configuration.filename.replace(/\\/g, "/");
     const uri = monaco.Uri.from({ scheme: "file", path: path.startsWith("/") ? path : `/${path}` });
     textModel = monaco.editor.createModel(configuration.content, language, uri);
+    textModel.onDidChangeOptions(() => publishEditorStatus(configuration.filename));
+    offsetsMatchSharedBuffer = readEditorContent(textModel) === configuration.content;
     editor = monaco.editor.create(host, {
+      ...indentationDefaults,
       model: textModel,
       maxTokenizationLineLength: MAX_TOKENIZATION_LINE_LENGTH,
       automaticLayout: true,
@@ -312,28 +329,49 @@ async function configure(configuration: EditorConfiguration) {
     const location = pendingReveal ?? configuration.initialLocation;
     pendingReveal = null;
     if (location) reveal(location);
-    editor.onDidChangeCursorSelection(saveViewState);
+    editor.onDidChangeCursorSelection(scheduleViewStateSave);
     editor.onDidLayoutChange(() => {
-      if (!disposed && editor) renderHighlightedViewport(editor);
+      if (layoutHighlightFrame !== undefined) return;
+      layoutHighlightFrame = requestAnimationFrame(() => {
+        layoutHighlightFrame = undefined;
+        if (!disposed && editor) renderHighlightedViewport(editor);
+      });
     });
     editor.onDidChangeHiddenAreas(saveViewState);
     editor.onDidBlurEditorWidget(saveViewState);
-    editor.onDidScrollChange(() => {
-      if (stateTimer) clearTimeout(stateTimer);
-      stateTimer = setTimeout(saveViewState, 75);
-    });
+    editor.onDidScrollChange(scheduleViewStateSave);
     revision = configuration.revision;
     bufferVersion = configuration.bufferVersion;
     if (pendingContent) {
       updateContent(pendingContent);
       pendingContent = null;
     }
-    editor.onDidChangeModelContent(() => {
+    editor.onDidChangeModelContent((event) => {
       if (applyingUpdate || !textModel) return;
+      if (!event.changes.length && !event.isEolChange) return;
       revision += 1;
-      const content = textModel.getValue().replace(/\r\n|\r|\n/g, lineSeparator);
       const baseVersion = bufferVersion++;
-      emit({ type: "change", content, revision, baseVersion });
+      const useOffsets =
+        incrementalBufferChanges &&
+        offsetsMatchSharedBuffer &&
+        event.eol.length === lineSeparator.length &&
+        !event.isFlush &&
+        !event.isEolChange;
+      if (useOffsets) {
+        emit({
+          type: "buffer-edits",
+          edits: event.changes.map(({ rangeOffset, rangeLength, text }) => ({
+            offset: rangeOffset,
+            length: rangeLength,
+            text: normalizeEditorLineEndings(text),
+          })),
+          revision,
+          baseVersion,
+        });
+      } else {
+        emit({ type: "change", content: readEditorContent(textModel), revision, baseVersion });
+      }
+      offsetsMatchSharedBuffer = true;
     });
     registerEditingActions(editor);
     errorLens = installErrorLens(editor);
@@ -349,6 +387,7 @@ async function configure(configuration: EditorConfiguration) {
   } else {
     if (textModel) monaco.editor.setModelLanguage(textModel, language);
     editor.updateOptions({
+      ...indentationDefaults,
       ...monacoPreferences(configuration.preferences, configuration.theme, configuration.filename),
       readOnly: configuration.readOnly === true,
     });
@@ -366,15 +405,21 @@ async function configure(configuration: EditorConfiguration) {
   restartLanguageServices = false;
   gitAnnotations?.configure(configuration);
   configureVim(editor, configuration.vimEnabled);
-  if (selectedLanguageMode)
-    emit({
-      type: "language-state",
-      filename: configuration.filename,
-      id: selectedLanguageMode.id,
-      modes: languageModes,
-    });
+  publishEditorStatus(configuration.filename);
   renderHighlightedViewport(editor);
   emit({ type: "ready" });
+}
+
+function publishEditorStatus(filename: string) {
+  if (!selectedLanguageMode || !textModel) return;
+  const { insertSpaces, tabSize, indentSize } = textModel.getOptions();
+  emit({
+    type: "language-state",
+    filename,
+    id: selectedLanguageMode.id,
+    modes: languageModes,
+    indentation: { insertSpaces, tabSize, indentSize },
+  });
 }
 
 function configureVim(codeEditor: monaco.editor.IStandaloneCodeEditor, enabled: boolean) {
@@ -565,6 +610,19 @@ function startProjectLanguageService({
     });
 }
 
+let offsetsMatchSharedBuffer = false;
+let recoveringDraft = false;
+
+function normalizeEditorLineEndings(text: string): string {
+  return text.replace(/\r\n|\r|\n/g, lineSeparator);
+}
+
+function readEditorContent(model: monaco.editor.ITextModel): string {
+  if (lineSeparator === "\r\n") return model.getValue(monaco.editor.EndOfLinePreference.CRLF);
+  const content = model.getValue(monaco.editor.EndOfLinePreference.LF);
+  return lineSeparator === "\r" ? content.replaceAll("\n", "\r") : content;
+}
+
 function updateContent(
   update: Pick<EditorConfiguration, "content" | "revision" | "lineSeparator" | "bufferVersion">,
 ) {
@@ -572,15 +630,17 @@ function updateContent(
     pendingContent = update;
     return;
   }
-  if (update.revision < revision) return;
+  if (recoveringDraft || update.revision < revision || update.bufferVersion < bufferVersion) return;
   bufferVersion = update.bufferVersion;
   lineSeparator = update.lineSeparator;
-  if (textModel.getValue().replace(/\r\n|\r|\n/g, lineSeparator) === update.content) return;
+  offsetsMatchSharedBuffer = readEditorContent(textModel) === update.content;
+  if (offsetsMatchSharedBuffer) return;
   applyingUpdate = true;
   const position = editor?.getPosition();
   const state = editor?.saveViewState();
   // A disk reload establishes a new undo baseline, as in the existing editor.
   textModel.setValue(update.content);
+  offsetsMatchSharedBuffer = readEditorContent(textModel) === update.content;
   if (state) editor?.restoreViewState(state);
   else if (position) editor?.setPosition(position);
   applyingUpdate = false;
@@ -608,11 +668,50 @@ async function drainConfiguration() {
 
 let cancelLanguageProgress: (() => void) | undefined;
 
-window.addEventListener("message", (event: MessageEvent<unknown>) => {
-  if (event.source !== window.parent || event.origin !== window.location.origin) return;
-  const parsed = editorCommandSchema.safeParse(event.data);
-  if (!parsed.success) return;
-  const command = parsed.data;
+function applyBufferEdits(command: Extract<EditorCommand, { type: "apply-buffer-edits" }>) {
+  if (recoveringDraft || command.revision < revision || command.bufferVersion <= bufferVersion)
+    return;
+  const model = textModel;
+  if (
+    !model ||
+    editorOwnsHistory ||
+    !offsetsMatchSharedBuffer ||
+    model.getEOL().length !== lineSeparator.length ||
+    command.bufferVersion !== bufferVersion + 1
+  ) {
+    emit({ type: "request-buffer-snapshot" });
+    return;
+  }
+  applyingUpdate = true;
+  try {
+    model.applyEdits(
+      command.edits.map(({ offset, length, text }) => ({
+        range: monaco.Range.fromPositions(
+          model.getPositionAt(offset),
+          model.getPositionAt(offset + length),
+        ),
+        text,
+      })),
+    );
+    bufferVersion = command.bufferVersion;
+  } finally {
+    applyingUpdate = false;
+  }
+}
+
+function retryLanguageServices() {
+  if (!editor || !textModel) return;
+  projectConnection?.dispose();
+  projectConnection = null;
+  startProjectLanguageService({
+    codeEditor: editor,
+    model: textModel,
+    filename: textModel.uri.path,
+    restart: true,
+  });
+}
+
+function handleCommand(command: EditorCommand) {
   switch (command.type) {
     case "cancel-language-progress":
       cancelLanguageProgress?.();
@@ -625,16 +724,7 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
       gitAnnotations?.accept(command);
       break;
     case "retry-language-services":
-      if (editor && textModel) {
-        projectConnection?.dispose();
-        projectConnection = null;
-        startProjectLanguageService({
-          codeEditor: editor,
-          model: textModel,
-          filename: textModel.uri.path,
-          restart: true,
-        });
-      }
+      retryLanguageServices();
       break;
     case "review":
       void showReview(command);
@@ -647,16 +737,39 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
     case "content":
       updateContent(command);
       break;
+    case "apply-buffer-edits": {
+      applyBufferEdits(command);
+      break;
+    }
+    case "acknowledge-change":
+      if (command.revision === revision) bufferVersion = command.bufferVersion;
+      break;
+    case "recover-draft":
+      recoveringDraft = true;
+      if (textModel) emit({ type: "rejected-draft", content: readEditorContent(textModel) });
+      break;
     case "reveal": {
       reveal(command);
       break;
     }
   }
+}
+
+window.addEventListener("message", (event: MessageEvent<unknown>) => {
+  if (event.source !== window.parent || event.origin !== window.location.origin) return;
+  const parsed = editorCommandSchema.safeParse(event.data);
+  if (!parsed.success) return;
+  if (parsed.data.type === "open-indentation-picker") {
+    if (editor) void openIndentationPicker(editor);
+    return;
+  }
+  handleCommand(parsed.data);
 });
 
 window.addEventListener("pagehide", () => {
   saveViewState();
   disposed = true;
+  if (layoutHighlightFrame !== undefined) cancelAnimationFrame(layoutHighlightFrame);
   jsonConnection?.dispose();
   projectConnection?.dispose();
   gitAnnotations?.dispose();

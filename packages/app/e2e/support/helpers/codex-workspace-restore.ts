@@ -7,7 +7,6 @@ import { z } from "zod";
 import type { TestInfo } from "@playwright/test";
 import { test as base, expect, type Page } from "../fixtures";
 import { buildHostAgentDetailRoute } from "@/utils/host-routes";
-import { openSessions } from "./archive-tab";
 import { getE2EDaemonPort } from "./daemon-port";
 import { assertComposerIdle } from "./rewind-flow";
 import { getServerId } from "./server-id";
@@ -148,11 +147,9 @@ async function createCodexRestoreJourney(page: Page, client: SeedDaemonClient, i
           entries: expect.arrayContaining([expect.objectContaining({ id: target.workspaceId })]),
         });
     },
-    async openArchivedWorkspaceFromHistory() {
-      await openSessions(page);
-      const row = page.getByTestId(`agent-row-${getServerId()}-${created().agentId}`);
-      await expect(row).toContainText("Archived");
-      await row.click();
+    async openArchivedWorkspace() {
+      const target = created();
+      await page.goto(buildHostAgentDetailRoute(getServerId(), target.agentId, target.workspaceId));
       await expect(page.getByText("Workspace archived", { exact: true })).toBeVisible();
     },
     async restoreWorkspace() {

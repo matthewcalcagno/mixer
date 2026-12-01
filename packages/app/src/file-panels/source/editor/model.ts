@@ -4,6 +4,7 @@ import {
   type PluginFile,
   type PluginFileEvent,
 } from "@mixer/plugin/client";
+import type { BufferEdits } from "./buffer-edits";
 import type { FileDraft, FileRecovery } from "./persistence";
 
 export type FileEditorStatus =
@@ -57,7 +58,7 @@ const AUTOSAVE_DELAY_MS = 800;
 export class FileEditorModel {
   private readonly file: Pick<PluginFile, "readText" | "writeText" | "watch">;
   private readonly clock: FileEditorClock;
-  private readonly listeners = new Set<() => void>();
+  private readonly listeners = new Set<(edits?: BufferEdits) => void>();
   private snapshot: FileEditorSnapshot = {
     recovered: false,
     recoveryError: null,
@@ -94,7 +95,7 @@ export class FileEditorModel {
     this.recovery = input.recovery;
   }
 
-  subscribe = (listener: () => void): (() => void) => {
+  subscribe = (listener: (edits?: BufferEdits) => void): (() => void) => {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   };
@@ -154,7 +155,7 @@ export class FileEditorModel {
     };
   }
 
-  edit(content: string): void {
+  edit(content: string, edits?: BufferEdits): void {
     if (this.disposed || !this.isLoaded() || content === this.snapshot.content) return;
     const modified = content !== this.persisted;
     let status: FileEditorStatus = modified ? "dirty" : "clean";
@@ -169,6 +170,7 @@ export class FileEditorModel {
         error: null,
       },
       "edit",
+      edits,
     );
     if (status === "dirty") this.scheduleAutosave();
     else this.clearAutosave();
@@ -421,11 +423,12 @@ export class FileEditorModel {
   private setSnapshot(
     snapshot: Omit<FileEditorSnapshot, "version">,
     origin?: "edit" | "reload",
+    edits?: BufferEdits,
   ): void {
     const before = this.snapshot;
     const changed = before.content !== snapshot.content;
     this.snapshot = { ...snapshot, version: before.version + (changed ? 1 : 0) };
-    for (const listener of this.listeners) listener();
+    for (const listener of this.listeners) listener(edits);
     if (changed && origin)
       for (const listener of this.contentListeners)
         listener({ before: before.content, after: snapshot.content, origin });
@@ -439,7 +442,9 @@ export interface FileEditorContentChange {
   origin: "edit" | "reload";
 }
 
-export function getFileConflictCallout(snapshot: FileEditorSnapshot): FileConflictCallout | null {
+export function getFileConflictCallout(
+  snapshot: Pick<FileEditorSnapshot, "status" | "conflict" | "modified">,
+): FileConflictCallout | null {
   if (snapshot.status !== "conflict" || !snapshot.conflict) return null;
   if (snapshot.conflict === "deleted") return { kind: "deleted" };
   return { kind: "changed", canOverwrite: snapshot.modified };

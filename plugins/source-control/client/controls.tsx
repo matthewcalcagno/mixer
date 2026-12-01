@@ -417,11 +417,14 @@ export function resourceLabelStyles(theme: PluginTheme) {
       fontFamily,
       fontSize: theme.typography?.chrome ?? 13,
       fontWeight: "500" as const,
+      flexShrink: 1,
+      minWidth: 0,
     },
     path: {
       color: theme.colors.foregroundMuted,
       fontFamily,
       fontSize: theme.typography?.small ?? 12,
+      minWidth: 0,
     },
   };
 }
@@ -556,12 +559,13 @@ export function FileRow({
             minHeight: 22,
           }}
         >
-          <Icon icon={{ svg: getFileIconSvg(path) }} size={16} />
+          <View style={RESOURCE_ICON_SLOT}>
+            <Icon icon={{ svg: getFileIconSvg(path) }} size={16} />
+          </View>
           <Text
             numberOfLines={1}
             style={{
               ...labels.name,
-              flexShrink: 1,
               textDecorationLine: status === "D" ? "line-through" : "none",
             }}
           >
@@ -594,7 +598,14 @@ export function FileRow({
         />
         <Text
           accessibilityLabel={statusLabel ?? `Git status ${status}`}
-          style={{ color, fontSize: 12, width: 18, textAlign: "center", fontWeight: "600" }}
+          style={{
+            color,
+            fontSize: 12,
+            width: 18,
+            flexShrink: 0,
+            textAlign: "center",
+            fontWeight: "600",
+          }}
         >
           {badge}
         </Text>
@@ -630,6 +641,7 @@ function FileRowActions({
     <View
       style={{
         flexDirection: "row",
+        flexShrink: 0,
         width: visible ? undefined : 0,
         overflow: visible ? "visible" : "hidden",
       }}
@@ -664,3 +676,11 @@ function FileRowActions({
     </View>
   );
 }
+
+export const RESOURCE_ICON_SLOT = {
+  width: 16,
+  height: 16,
+  flexShrink: 0,
+  alignItems: "center",
+  justifyContent: "center",
+} as const;

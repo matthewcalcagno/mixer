@@ -6,6 +6,7 @@ import { connectDaemonClient, loadProtocolSchemas } from "./daemon-client-loader
 import { daemonWsRoutePattern } from "./daemon-port";
 import { projectEquivalenceViewKey } from "./project-view-key";
 import { expectWorkspaceHeader } from "./workspace-ui";
+import { openCommandCenter } from "./command-center";
 import { withProjectOwnership } from "./project-ownership";
 
 type NewWorkspaceDaemonClient = Pick<
@@ -198,8 +199,8 @@ export async function openNewWorkspaceComposer(
 }
 
 export async function openGlobalNewWorkspaceComposer(page: Page): Promise<void> {
-  // The shell keeps a hidden copy of the other layout's sidebar mounted.
-  await page.locator('[data-testid="sidebar-global-new-workspace"]:visible').first().click();
+  const panel = await openCommandCenter(page);
+  await panel.getByText("New workspace", { exact: true }).click();
 
   await expect(page).toHaveURL(/\/new(?:\?.*)?$/, {
     timeout: 30_000,

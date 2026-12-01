@@ -256,6 +256,7 @@ export interface WorkspaceFileDiagnostics {
     endLineNumber: number;
     endColumn: number;
     severity: 1 | 2 | 4 | 8;
+    tags?: Array<1 | 2>;
     message: string;
     source?: string;
     code?: string;

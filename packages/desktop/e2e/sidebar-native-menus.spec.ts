@@ -137,13 +137,17 @@ test("project and workspace action menus use the shared native menu bridge", asy
       page.locator('[data-testid^="sidebar-folder-"]').filter({ has: project }).first(),
     ).toContainText(path.basename(workspace.repoPath));
     await row.click();
-    await expect(page.getByTestId("desktop-window-title")).toBeVisible();
+    const titlebarSearch = page.getByTestId("desktop-window-title");
+    await expect(titlebarSearch).toBeVisible();
+    await expect(page.getByTestId("sidebar-search")).toHaveCount(0);
+    await titlebarSearch.click();
+    await expect(page.getByTestId("command-center-input")).toBeVisible();
     await page.goto(buildHostWorkspaceRoute(getServerId(), "wks_missing_title"));
     await expect(page.getByText("Workspace unavailable", { exact: true })).toBeVisible();
     await expect(page.getByTestId("desktop-window-title")).toHaveCount(0);
     await expect(page.getByTestId("desktop-window-titlebar")).toBeVisible();
-    await page.getByRole("button", { name: "Schedules", exact: true }).click();
-    await expect(page.getByTestId("schedules-empty")).toBeVisible();
+    await page.getByTestId("desktop-window-settings").getByTestId("sidebar-settings").click();
+    await expect(page).toHaveURL(/\/settings(?:\/|$)/);
     await expect(page.getByTestId("desktop-window-title")).toHaveCount(0);
     await expect(page.getByTestId("desktop-window-titlebar")).toBeVisible();
   } finally {

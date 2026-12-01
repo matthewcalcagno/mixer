@@ -100,7 +100,6 @@ export const PanelPersistedStateSchema = z.strictObject({
   // Accepted only so migration can discard the former docked explorer sidebar width.
   explorerWidth: z.number().optional(),
   explorerSortOption: z.enum(["name", "modified", "size"]).optional(),
-  explorerShowHiddenFiles: z.boolean().optional(),
   explorerFilesSplitRatio: z.number().optional(),
   treeRailWidth: z.number().optional(),
   fileTreeVisible: z.boolean().optional(),
@@ -176,9 +175,6 @@ export function migratePanelState(persistedState: unknown, version: number): Mig
     !state.collapsedFilePathsByWorkspace
   ) {
     state.collapsedFilePathsByWorkspace = {};
-  }
-  if (typeof state.explorerShowHiddenFiles !== "boolean") {
-    state.explorerShowHiddenFiles = true;
   }
   migrateTreeRailWidth(state, version);
   if (typeof state.fileTreeVisible !== "boolean") {

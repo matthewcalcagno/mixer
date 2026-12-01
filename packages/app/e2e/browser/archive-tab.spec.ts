@@ -7,21 +7,17 @@ import { createTempGitRepo } from "../support/helpers/workspace";
 import { buildHostWorkspaceRoute } from "@/utils/host-routes";
 import {
   archiveAgentFromDaemon,
-  archiveAgentFromSessions,
-  clickSessionRow,
-  createIdleAgent,
+  createMockIdleAgent,
   expectArchivedAgentFocused,
-  expectSessionRowArchived,
-  expectSessionRowVisible,
   expectWorkspaceArchiveOutcome,
   expectWorkspaceTabHidden,
   fetchAgentArchivedAt,
-  openSessions,
   openWorkspaceWithAgents,
   primeAdditionalPage,
   resetSeededPageState,
   reloadWorkspace,
 } from "../support/helpers/archive-tab";
+import { openAgentRoute } from "../support/helpers/mock-agent";
 import { expectAgentTabActive } from "../support/helpers/launcher";
 
 test.describe("Archive tab reconciliation", () => {
@@ -52,12 +48,12 @@ test.describe("Archive tab reconciliation", () => {
   });
 
   test("non-UI archive prunes the archived tab across open pages and reload", async ({ page }) => {
-    const archived = await createIdleAgent(client, {
+    const archived = await createMockIdleAgent(client, {
       cwd: tempRepo.path,
       workspaceId,
       title: `cli-archive-${randomUUID().slice(0, 8)}`,
     });
-    const surviving = await createIdleAgent(client, {
+    const surviving = await createMockIdleAgent(client, {
       cwd: tempRepo.path,
       workspaceId,
       title: `cli-control-${randomUUID().slice(0, 8)}`,
@@ -68,12 +64,6 @@ test.describe("Archive tab reconciliation", () => {
       await primeAdditionalPage(passivePage);
       await resetSeededPageState(page);
       await resetSeededPageState(passivePage);
-      await openSessions(page);
-      await expectSessionRowVisible(page, archived.title);
-      await expectSessionRowVisible(page, surviving.title);
-      await openSessions(passivePage);
-      await expectSessionRowVisible(passivePage, archived.title);
-      await expectSessionRowVisible(passivePage, surviving.title);
       await openWorkspaceWithAgents(page, [archived, surviving]);
       await openWorkspaceWithAgents(passivePage, [archived, surviving]);
       await archiveAgentFromDaemon(client, archived.id);
@@ -92,45 +82,13 @@ test.describe("Archive tab reconciliation", () => {
     }
   });
 
-  test("Sessions archive prunes the archived tab across open pages", async ({ page }) => {
-    const archived = await createIdleAgent(client, {
-      cwd: tempRepo.path,
-      workspaceId,
-      title: `ui-archive-${randomUUID().slice(0, 8)}`,
-    });
-    const surviving = await createIdleAgent(client, {
-      cwd: tempRepo.path,
-      workspaceId,
-      title: `ui-control-${randomUUID().slice(0, 8)}`,
-    });
-    const passivePage = await page.context().newPage();
-
-    try {
-      await primeAdditionalPage(passivePage);
-      await resetSeededPageState(page);
-      await resetSeededPageState(passivePage);
-      await openWorkspaceWithAgents(page, [archived, surviving]);
-      await openWorkspaceWithAgents(passivePage, [archived, surviving]);
-      await openSessions(page);
-      await archiveAgentFromSessions(page, { agentId: archived.id, title: archived.title });
-      await reloadWorkspace(page, surviving.workspaceId);
-      await expectWorkspaceTabHidden(page, archived.id);
-      await expectWorkspaceArchiveOutcome(passivePage, {
-        archivedAgentId: archived.id,
-        survivingAgentId: surviving.id,
-      });
-    } finally {
-      await passivePage.close();
-    }
-  });
-
-  test("clicking an archived session navigates without unarchiving it", async ({ page }) => {
-    const archived = await createIdleAgent(client, {
+  test("opening an archived agent navigates without unarchiving it", async ({ page }) => {
+    const archived = await createMockIdleAgent(client, {
       cwd: tempRepo.path,
       workspaceId,
       title: `unarchive-archived-${randomUUID().slice(0, 8)}`,
     });
-    const surviving = await createIdleAgent(client, {
+    const surviving = await createMockIdleAgent(client, {
       cwd: tempRepo.path,
       workspaceId,
       title: `unarchive-control-${randomUUID().slice(0, 8)}`,
@@ -141,10 +99,7 @@ test.describe("Archive tab reconciliation", () => {
     await archiveAgentFromDaemon(client, archived.id);
     const archivedAt = await fetchAgentArchivedAt(client, archived.id);
     expect(archivedAt).not.toBeNull();
-    await openSessions(page);
-    await expectSessionRowArchived(page, archived.title);
-
-    await clickSessionRow(page, archived.title);
+    await openAgentRoute(page, { workspaceId: archived.workspaceId, agentId: archived.id });
 
     await expectArchivedAgentFocused(page, archived.id);
     await expectAgentTabActive(page, archived.id);

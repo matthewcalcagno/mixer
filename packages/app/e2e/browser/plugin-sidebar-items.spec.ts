@@ -267,14 +267,13 @@ test.describe("Plugin sidebar items", () => {
   test("a header row's shortcut hint presses the row", async ({ page }) => {
     await page.setViewportSize(WIDE);
     await gotoWorkspace(page, workspaceId);
-    const newWorkspace = visibleTestId(page, "sidebar-global-new-workspace");
-    await expect(newWorkspace).toBeVisible({ timeout: 30_000 });
-    await newWorkspace.hover();
-    const hint = page.getByText(/^(?:⌥⌘N|Ctrl\+Alt\+N)$/).locator("visible=true");
+    const search = visibleTestId(page, "sidebar-search");
+    await expect(search).toBeVisible({ timeout: 30_000 });
+    await search.hover();
+    const hint = search.locator("xpath=..").getByText(/^(?:⌘K|Ctrl\+K)$/);
     await expect(hint).toBeVisible();
-    await qaScreenshot(page, "phase7-header-row-hint", newWorkspace.locator("xpath=../.."));
     await hint.click();
-    await expect(page).toHaveURL(/\/new(\?|$)/);
+    await expect(page.getByTestId("command-center-panel")).toBeVisible();
   });
 
   test("a legacy plugin keeps its row, icon, order and visibility", async ({ page }) => {
@@ -285,7 +284,7 @@ test.describe("Plugin sidebar items", () => {
         key: APP_SETTINGS_KEY,
         sidebarNavItems: [
           { key: `plugin:${LEGACY_PLUGIN_ID}:entry`, visible: true },
-          { key: "new-workspace", visible: true },
+          { key: "search", visible: true },
           { key: `plugin:${LEGACY_PLUGIN_ID}:hidden`, visible: false },
         ],
       },
@@ -302,11 +301,8 @@ test.describe("Plugin sidebar items", () => {
       entryIcon = await entry.locator("svg").innerHTML();
       await expect(headerRow(page, LEGACY_PLUGIN_ID, "hidden")).toHaveCount(0);
       const entryBox = (await entry.boundingBox())!;
-      const newWorkspaceBox = (await visibleTestId(
-        page,
-        "sidebar-global-new-workspace",
-      ).boundingBox())!;
-      expect(entryBox.y).toBeLessThan(newWorkspaceBox.y);
+      const searchBox = (await visibleTestId(page, "sidebar-search").boundingBox())!;
+      expect(entryBox.y).toBeLessThan(searchBox.y);
     });
 
     await test.step("the row opens its surface on its own sidebar route and highlights", async () => {

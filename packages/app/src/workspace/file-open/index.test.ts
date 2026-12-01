@@ -12,11 +12,13 @@ describe("normalizeWorkspaceFileLocation", () => {
       normalizeWorkspaceFileLocation({
         path: "src\\app.ts",
         lineStart: 12.8,
+        columnStart: 6.4,
         lineEnd: 20.2,
       }),
     ).toEqual({
       path: "src/app.ts",
       lineStart: 12,
+      columnStart: 6,
       lineEnd: 20,
     });
   });
@@ -58,6 +60,12 @@ describe("workspace file tab targets", () => {
       workspaceFileLocationsEqual(
         { path: "src/app.ts", lineStart: 12 },
         { path: "src/app.ts", lineStart: 13 },
+      ),
+    ).toBe(false);
+    expect(
+      workspaceFileLocationsEqual(
+        { path: "src/app.ts", lineStart: 12, columnStart: 3 },
+        { path: "src/app.ts", lineStart: 12, columnStart: 8 },
       ),
     ).toBe(false);
   });

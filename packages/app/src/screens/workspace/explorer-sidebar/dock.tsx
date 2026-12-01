@@ -42,6 +42,7 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
     flexShrink: 0,
     backgroundColor: theme.colors.surfaceSidebar,
+    boxShadow: `inset 0 -1px ${theme.colors.border}`,
   },
   tabRow: { flex: 1, minWidth: 0 },
   headerAction: { marginRight: theme.spacing[1] },

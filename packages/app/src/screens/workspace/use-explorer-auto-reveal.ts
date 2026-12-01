@@ -6,7 +6,6 @@ import {
 } from "@/hooks/use-file-explorer-actions";
 import { resolveWorkspaceFilePaths } from "@/workspace/file-open";
 import { parentExplorerPath } from "@/utils/explorer-paths";
-import { isHiddenExplorerPath } from "@/file-explorer/visibility";
 import { useSessionStore } from "@/stores/session-store";
 import { usePanelStore } from "@/stores/panel-store";
 
@@ -27,9 +26,6 @@ export function useAutoRevealFile(input: {
     if (!enabled || !path || !workspaceRoot) return;
     const relativePath = resolveWorkspaceFilePaths({ path, workspaceRoot })?.relativePath;
     if (!relativePath) return;
-    const panel = usePanelStore.getState();
-    if (isHiddenExplorerPath(relativePath) && !panel.explorerShowHiddenFiles)
-      panel.toggleExplorerShowHiddenFiles();
     const key = buildWorkspaceExplorerStateKey({ workspaceId, workspaceRoot });
     const explorer = key
       ? useSessionStore.getState().sessions[serverId]?.fileExplorer.get(key)

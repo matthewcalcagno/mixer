@@ -9,6 +9,7 @@ import {
   expectCompactSidebarOpen,
 } from "../support/helpers/usage-sidebar-item";
 import { gotoAppShell } from "../support/helpers/app";
+import { closeCommandCenter, openCommandCenter } from "../support/helpers/command-center";
 import { seedWorkspace } from "../support/helpers/seed-client";
 import { SHOWCASE_PLUGIN_ID, installSidebarPlugins } from "../support/helpers/plugin-sidebar-items";
 import {
@@ -20,10 +21,9 @@ import {
   expectSidebarNavSettingsOrder,
   expectSidebarNavSettingsRow,
   expectSidebarOrder,
-  expectStoredSidebarNav,
+  expectStoredBuiltinSidebarNav,
   leaveSettings,
   moveFooterItemUp,
-  moveSidebarNavItemUp,
   openSidebarNavSettings,
   seedSidebarFooterPreferences,
   seedSidebarNavPreferences,
@@ -143,7 +143,7 @@ test("Actions and Workspaces resize independently, persist the split, and includ
 test("developer toasts leave concurrent sidebar layout checks uninterrupted", async ({ page }) => {
   await gotoAppShell(page);
   await showDeveloperToast(page);
-  await expectSidebarOrder(page, ["new-workspace", "history", "search"]);
+  await expectSidebarOrder(page, ["search"]);
   await expect(page.locator("#error-toast")).toBeHidden();
 });
 
@@ -169,11 +169,15 @@ test("Usage belongs to the status bar and not the sidebar footer preferences", a
 });
 
 test.describe("Sidebar items in Appearance settings", () => {
-  test("owner reorders and hides top-level sidebar items", async ({ page }) => {
+  test("owner hides the Search row", async ({ page }) => {
     await gotoAppShell(page);
 
     await test.step("the sidebar starts in the default order", async () => {
-      await expectSidebarOrder(page, ["new-workspace", "history", "search"]);
+      await expectSidebarOrder(page, ["search"]);
+      await expect(page.getByTestId("sidebar-sessions")).toHaveCount(0);
+      const commands = await openCommandCenter(page);
+      await expect(commands.getByText("History", { exact: true })).toHaveCount(0);
+      await closeCommandCenter(page);
     });
 
     await test.step("the Sidebar section lists every item in the same order", async () => {
@@ -182,42 +186,28 @@ test.describe("Sidebar items in Appearance settings", () => {
       await expect(page.getByTestId("sidebar-nav-section-header-info")).toHaveAccessibleName(
         "About Header",
       );
-      await expectSidebarNavSettingsOrder(page, ["new-workspace", "history", "search"]);
+      await expectSidebarNavSettingsOrder(page, ["search"]);
       await expectSidebarNavSettingsRow(page, {
-        key: "history",
-        label: "History",
+        key: "search",
+        label: "Search",
         visible: true,
       });
       await expect(page.getByTestId("sidebar-nav-item-schedules")).toHaveCount(0);
+      await expect(page.getByTestId("sidebar-nav-item-history")).toHaveCount(0);
       await page.screenshot({ path: test.info().outputPath("sidebar-without-schedule.png") });
     });
 
-    await test.step("moving Search up lifts it above History", async () => {
-      await moveSidebarNavItemUp(page, "search");
-      await expectSidebarNavSettingsOrder(page, ["new-workspace", "search", "history"]);
+    await test.step("turning Search off removes it from the sidebar", async () => {
+      await setSidebarNavItemVisible(page, "search", false);
+      await expectStoredBuiltinSidebarNav(page, [{ key: "search", visible: false }]);
 
       await leaveSettings(page);
-      await expectSidebarOrder(page, ["new-workspace", "search", "history"]);
-    });
-
-    await test.step("turning History off removes it from the sidebar", async () => {
-      await openSidebarNavSettings(page);
-      await setSidebarNavItemVisible(page, "history", false);
-      await expectStoredSidebarNav(page, [
-        { key: "new-workspace", visible: true },
-        { key: "search", visible: true },
-        { key: "history", visible: false },
-      ]);
-
-      await leaveSettings(page);
-      await expectSidebarItemHidden(page, "history");
-      await expectSidebarOrder(page, ["new-workspace", "search"]);
+      await expectSidebarItemHidden(page, "search");
     });
 
     await test.step("the sidebar keeps that shape across a reload", async () => {
       await page.reload();
-      await expectSidebarItemHidden(page, "history");
-      await expectSidebarOrder(page, ["new-workspace", "search"]);
+      await expectSidebarItemHidden(page, "search");
     });
   });
 
@@ -226,6 +216,8 @@ test.describe("Sidebar items in Appearance settings", () => {
       { key: "new-workspace", visible: false },
       { key: "history", visible: false },
       { key: "search", visible: false },
+      { key: "plugin:api-client:api-client", visible: false },
+      { key: "plugin:automations:automations", visible: false },
     ]);
     await gotoAppShell(page);
 
@@ -233,9 +225,6 @@ test.describe("Sidebar items in Appearance settings", () => {
     await expect(page.locator('[data-testid="sidebar-settings"]:visible')).toBeVisible({
       timeout: 30_000,
     });
-    await expectSidebarItemHidden(page, "new-workspace");
-    await expectSidebarItemHidden(page, "history");
-    await expectSidebarItemHidden(page, "search");
     await expectSidebarItemHidden(page, "search");
     await expect(page.getByTestId("sidebar-actions-divider")).toHaveCount(0);
     await page.setViewportSize({ width: 390, height: 844 });

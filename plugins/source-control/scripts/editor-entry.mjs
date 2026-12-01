@@ -1,6 +1,8 @@
 /* oxlint-disable import/no-unassigned-import -- Bootstrap modules register syntax providers. */
 import * as monaco from "monaco-editor/esm/vs/editor/editor.api.js";
 import "monaco-editor/esm/vs/editor/contrib/hover/browser/hoverContribution.js";
+import "monaco-editor/esm/vs/editor/contrib/gotoError/browser/gotoError.js";
+import { installErrorLens } from "../../../packages/app/src/file-panels/source/editor/monaco/plugins/error-lens.ts";
 import "monaco-editor/esm/vs/basic-languages/typescript/typescript.contribution.js";
 import "monaco-editor/esm/vs/basic-languages/javascript/javascript.contribution.js";
 import "monaco-editor/esm/vs/basic-languages/css/css.contribution.js";
@@ -40,6 +42,7 @@ let pinned = false;
 let latestAppearance;
 let pendingDiskUpdate;
 let latestDiagnostics;
+let errorLens;
 const send = (message) => parent.postMessage({ source: "source-control-monaco", ...message }, "*");
 const highlighter = createTextMateHighlighter();
 jsonDefaults.setModeConfiguration({ ...jsonDefaults.modeConfiguration, tokens: false });
@@ -222,6 +225,7 @@ async function initializeEditor(data) {
   };
   editor.setModel(models);
   editor.getModifiedEditor().updateOptions({ renderValidationDecorations: "on" });
+  errorLens = installErrorLens(editor.getModifiedEditor());
   renderDiagnostics();
   applyBracketColors(latestAppearance.bracketPairColorization);
   models.modified.onDidChangeContent(() => {
@@ -272,6 +276,7 @@ async function initializeEditor(data) {
   send({ type: "mounted" });
 }
 window.addEventListener("beforeunload", () => {
+  errorLens?.dispose();
   editor?.dispose();
   models?.original.dispose();
   models?.modified.dispose();

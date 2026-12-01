@@ -1,11 +1,16 @@
 // @vitest-environment jsdom
 import React from "react";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { DesktopWindowTitlebar } from "./window-titlebar";
 
-const route = vi.hoisted(() => ({ pathname: "/settings/about", title: "Mixer" }));
-vi.mock("lucide-react-native", () => ({ Settings: () => null }));
+const route = vi.hoisted(() => ({
+  pathname: "/settings/about",
+  title: "Mixer",
+  workspaceName: "",
+}));
+const setCommandCenterOpen = vi.hoisted(() => vi.fn());
+vi.mock("lucide-react-native", () => ({ Search: () => null, Settings: () => null }));
 vi.mock("expo-router", () => ({ usePathname: () => route.pathname, router: { push: vi.fn() } }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("react-native-unistyles", () => ({
@@ -17,7 +22,14 @@ vi.mock("@/constants/layout", async (importOriginal) => ({
   useIsCompactFormFactor: () => false,
 }));
 vi.mock("@/constants/platform", () => ({ getIsElectron: () => true }));
-vi.mock("@/desktop/window-title", () => ({ useDesktopWindowTitle: () => route.title }));
+vi.mock("@/desktop/window-title", () => ({
+  useDesktopWindowTitle: (select: (state: typeof route) => string) => select(route),
+}));
+vi.mock("@/stores/keyboard-shortcuts-store", () => ({
+  useKeyboardShortcutsStore: (
+    select: (state: { setCommandCenterOpen: typeof setCommandCenterOpen }) => unknown,
+  ) => select({ setCommandCenterOpen }),
+}));
 vi.mock("./titlebar-drag-region", () => ({
   TitlebarDragRegion: () => <div data-testid="drag-region" />,
 }));
@@ -34,6 +46,7 @@ vi.mock("@/utils/desktop-window", () => ({
 afterEach(cleanup);
 beforeEach(() => {
   route.title = "Mixer";
+  route.workspaceName = "";
 });
 
 it("hides an unavailable workspace's empty title without removing window controls", () => {
@@ -49,9 +62,7 @@ it.each([
   "/",
   "/new",
   "/open-project",
-  "/sessions",
   "/h/server",
-  "/h/server/sessions",
   "/settings",
   "/settings/about",
   "/settings/host/server/agents",
@@ -80,4 +91,15 @@ it("keeps the native Help menu registered when the compact window hides its titl
   const view = render(<DesktopWindowTitlebar visible={false} />);
   expect(view.queryByTestId("desktop-window-titlebar")).toBeNull();
   expect(view.getByTestId("application-help-menu")).toBeTruthy();
+});
+
+it("opens Search from the centered workspace name", () => {
+  route.pathname = "/h/server/workspace/one";
+  route.title = "editor.ts — Store Customer";
+  route.workspaceName = "Store Customer";
+  const view = render(<DesktopWindowTitlebar visible />);
+
+  expect(view.getByTestId("desktop-window-title").textContent).toBe("Store Customer");
+  fireEvent.click(view.getByRole("button", { name: "sidebar.sections.search Store Customer" }));
+  expect(setCommandCenterOpen).toHaveBeenCalledWith(true);
 });

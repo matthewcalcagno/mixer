@@ -17,6 +17,7 @@ import {
 import { readLanguageProviders } from "./language-provider-catalog.electron";
 import { incrementalDocumentChange } from "./language-document-change";
 import { languageServiceId } from "./language-modes";
+import { clearWorkspaceProblems, publishWorkspaceProblems } from "./workspace-problems";
 
 const rpc = z.object({
   jsonrpc: z.literal("2.0"),
@@ -52,6 +53,7 @@ interface BridgeOptions {
   provider?: LanguageProvider;
   channelId: string;
   documents: WorkspaceDocuments;
+  documentPath?: string;
   onReview(input: ReviewEdit): Promise<boolean>;
   onError(message: string): void;
   onReady(): void;
@@ -71,6 +73,7 @@ type RecoveryState =
   | { kind: "failed"; error: Error };
 
 const sessions = new WeakMap<WorkspaceDocuments, Map<Language, SharedLanguageSession>>();
+const BUFFER_SYNC_INTERVAL_MS = 40;
 
 /** One server channel owns every shared buffer, regardless of how many Monaco frames display it. */
 export class SharedLanguageSession {
@@ -81,10 +84,9 @@ export class SharedLanguageSession {
   private versions = new Map<string, { version: number; content: string; languageId: string }>();
   private diagnostics = new Map<string, { version: number; params: unknown }>();
   private incrementalSync = false;
-  private synchronizationQueued = false;
+  private syncTimer: ReturnType<typeof setTimeout> | undefined;
   private rootUri = "";
   private workspaceUri = "";
-  private queue = Promise.resolve();
   private syncing: Promise<void> = Promise.resolve();
   private readonly unsubscribe: () => void;
   private readonly unwatch: () => void;
@@ -98,7 +100,7 @@ export class SharedLanguageSession {
   constructor(
     private readonly options: Pick<
       BridgeOptions,
-      "documents" | "workspaceId" | "language" | "provider"
+      "documents" | "workspaceId" | "language" | "provider" | "documentPath"
     > & {
       client: LanguageClient;
     },
@@ -110,24 +112,21 @@ export class SharedLanguageSession {
     this.provider = provider;
     this.connected = client.isConnected;
     this.unsubscribe = documents.subscribe(() => {
-      if (this.synchronizationQueued) return;
-      this.synchronizationQueued = true;
-      this.queue = this.queue
-        .then(() => {
-          this.synchronizationQueued = false;
-          return this.synchronize();
-        })
-        .catch((error: unknown) => {
+      if (this.syncTimer !== undefined || !this.connected) return;
+      this.syncTimer = setTimeout(() => {
+        void this.synchronize().catch((error: unknown) => {
           if (this.disposed || this.recovery.kind !== "idle") return;
           this.broadcast("window/logMessage", {
             type: 1,
             message: error instanceof Error ? error.message : String(error),
           });
         });
+      }, BUFFER_SYNC_INTERVAL_MS);
     });
     this.unwatch = client.subscribeConnectionStatus((state) => {
       const connected = state.status === "connected";
       if (this.connected && !connected) {
+        this.cancelScheduledSync();
         this.generation++;
         this.ready = null;
         for (const uri of this.diagnostics.keys()) this.clearDiagnostics(uri);
@@ -166,9 +165,12 @@ export class SharedLanguageSession {
           .safeParse(message.payload.params);
         if (!diagnostics.success) return;
         const { version, ...value } = diagnostics.data;
-        if (version !== undefined && version !== this.versions.get(value.uri)?.version) return;
         const document = this.versions.get(value.uri);
-        if (document) this.diagnostics.set(value.uri, { version: document.version, params: value });
+        if (!document || (version !== undefined && version !== document.version)) return;
+        const path = this.path(value.uri);
+        if (documents.find(path)?.model.getSnapshot().version !== document.version) return;
+        this.diagnostics.set(value.uri, { version: document.version, params: value });
+        publishWorkspaceProblems(documents, this.channelId, path, value);
         this.broadcast(message.payload.method, value);
       } else this.broadcast(message.payload.method, message.payload.params);
     });
@@ -186,6 +188,7 @@ export class SharedLanguageSession {
 
   private clearDiagnostics(uri: string) {
     this.diagnostics.delete(uri);
+    publishWorkspaceProblems(this.options.documents, this.channelId, this.path(uri), undefined);
     this.broadcast("textDocument/publishDiagnostics", { uri, diagnostics: [] });
   }
 
@@ -273,7 +276,10 @@ export class SharedLanguageSession {
     if (this.disposed) return Promise.reject(new Error("Language service view closed"));
     if (this.ready) return this.ready;
     const generation = this.generation;
-    const task = this.send("initialize", {}).then((result) => {
+    const { documentPath, language } = this.options;
+    const params =
+      language === "typescript" && documentPath ? { documentUri: this.uri(documentPath) } : {};
+    const task = this.send("initialize", params).then((result) => {
       this.assertGeneration(generation);
       const roots = z.object({ rootUri: z.string(), workspaceUri: z.string() }).parse(result);
       this.rootUri = roots.rootUri.replace(/\/$/, "") + "/";
@@ -317,9 +323,15 @@ export class SharedLanguageSession {
   }
 
   synchronize(): Promise<void> {
+    this.cancelScheduledSync();
     const task = this.syncing.then(() => this.synchronizeNow());
     this.syncing = task.catch(() => undefined);
     return task;
+  }
+
+  private cancelScheduledSync() {
+    clearTimeout(this.syncTimer);
+    this.syncTimer = undefined;
   }
 
   private async synchronizeNow() {
@@ -342,8 +354,8 @@ export class SharedLanguageSession {
       active.add(uri);
       let previous = this.versions.get(uri);
       if (previous?.version === snapshot.version && previous.languageId === languageId) continue;
-      this.diagnostics.delete(uri);
       if (previous && previous.languageId !== languageId) {
+        this.clearDiagnostics(uri);
         await this.send("textDocument/didClose", { textDocument: { uri } }, true);
         previous = undefined;
       }
@@ -374,7 +386,7 @@ export class SharedLanguageSession {
         await this.send("textDocument/didClose", { textDocument: { uri } }, true);
         this.assertGeneration(generation);
         this.versions.delete(uri);
-        this.diagnostics.delete(uri);
+        this.clearDiagnostics(uri);
       }
   }
 
@@ -401,7 +413,6 @@ export class SharedLanguageSession {
   private async requestNow(method: Method, params: unknown, id: string | number) {
     if (this.disposed) throw new Error("Language service view closed");
     if (method === "initialize") return this.initialize();
-    await this.queue;
     await this.synchronize();
     if (this.disposed) throw new Error("Language service view closed");
     if (
@@ -418,6 +429,8 @@ export class SharedLanguageSession {
 
   dispose() {
     this.disposed = true;
+    this.cancelScheduledSync();
+    clearWorkspaceProblems(this.options.documents, this.channelId);
     this.generation++;
     this.unsubscribe();
     this.unwatch();

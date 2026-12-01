@@ -76,10 +76,11 @@ export function FilePane({
   const panelLocation = useMemo(
     () => ({
       lineStart: location.lineStart,
+      columnStart: location.columnStart,
       lineEnd: location.lineEnd,
       path,
     }),
-    [location.lineEnd, location.lineStart, path],
+    [location.columnStart, location.lineEnd, location.lineStart, path],
   );
 
   let body;
@@ -143,7 +144,7 @@ function MountedFilePanel({
 }: {
   panel: FilePanel;
   file: PluginFile;
-  params: { path: string; lineStart?: number; lineEnd?: number };
+  params: WorkspaceFileLocation;
   revision: number;
   onModifiedChange: (modified: boolean) => void;
 }) {

@@ -346,6 +346,11 @@ test("Files and Source Control share replaceable italic previews that become per
       await writeFile(path.join(session.cwd, filename), "export const value = 2;\n");
     await openAgentRoute(page, session);
     await openWorkspaceFile(page, "a.ts");
+    const explorer = page.getByTestId("workspace-explorer-sidebar").filter({ visible: true });
+    const filesTab = await explorer.getByTestId("workspace-tab-files").boundingBox();
+    const activityRail = await explorer.getByTestId("workspace-tabs-scroll").boundingBox();
+    if (!filesTab || !activityRail) throw new Error("Missing Files tab or Explorer tab strip");
+    expect(filesTab.x).toBeCloseTo(activityRail.x, 0);
     const first = page.getByTestId("workspace-tab-file_a.ts").filter({ visible: true });
     await expect(first.getByText("a.ts", { exact: true })).toHaveCSS("font-style", "italic");
     await openWorkspaceFile(page, "b.ts");
@@ -499,6 +504,8 @@ test("file tabs display full names and scroll rather than compressing filenames"
     );
     expect((await first.boundingBox())?.width).toBe(originalWidth);
     const rail = longTab.locator('xpath=ancestor::*[@data-testid="workspace-tabs-row"][1]');
+    await expect(rail.getByTestId("tab-border-join-left")).toHaveCount(1);
+    await expect(rail.getByTestId("tab-border-join-right")).toHaveCount(0);
     const plus = rail.getByTestId("workspace-new-tab-button");
     const more = rail.getByTestId("workspace-split-pane-menu");
     const before = { plus: (await plus.boundingBox())?.x, more: (await more.boundingBox())?.x };
@@ -517,6 +524,14 @@ test("file tabs display full names and scroll rather than compressing filenames"
     expect((await plus.boundingBox())?.x).toBe(before.plus);
     expect((await more.boundingBox())?.x).toBe(before.more);
     await page.screenshot({ path: test.info().outputPath("full-filename-tabs.png") });
+    const firstTab = rail.getByTestId(`workspace-tab-agent_${session.agentId}`);
+    await firstTab.click();
+    await expect(rail.getByTestId("tab-border-join-left")).toHaveCount(0);
+    await expect(rail.getByTestId("tab-border-join-right")).toHaveCount(1);
+    const tabBounds = await firstTab.boundingBox();
+    const railBounds = await scroll.boundingBox();
+    if (!tabBounds || !railBounds) throw new Error("Missing first tab or tab rail");
+    expect(tabBounds.x).toBeCloseTo(railBounds.x, 0);
   } finally {
     await session.cleanup();
   }
@@ -863,6 +878,37 @@ test("desktop editor settings update the live frame without resetting detected i
   await expect.poll(() => readFile(filename, "utf8")).toBe(`${edited}("")`);
 });
 
+test("desktop status bar changes indentation and converts the current file", async ({
+  page,
+  withWorkspace,
+}) => {
+  test.skip(process.env.MIXER_WEB_PLATFORM !== "electron", "Uses Monaco model options");
+  const workspace = await withWorkspace({ prefix: "editor-indentation-" });
+  const filename = path.join(workspace.repoPath, "sample.txt");
+  const original = "root\n  first\n  second\n";
+  await writeFile(filename, original);
+  await workspace.navigateTo();
+  await openWorkspaceFile(page, "sample.txt");
+  const indentation = page.getByTestId("status-bar-indentation");
+  const picker = page
+    .getByTestId("file-source-editor")
+    .frameLocator("iframe")
+    .locator(".quick-input-widget");
+  await expect(indentation).toHaveText("Spaces: 2");
+  await indentation.click();
+  await picker.getByText("Change Tab Display Size", { exact: true }).click();
+  await picker.getByText("4", { exact: true }).click();
+  await expect(indentation).toHaveText("Spaces: 2 (Tab Size: 4)");
+  expect(await readFile(filename, "utf8")).toBe(original);
+  await indentation.click();
+  await picker.getByText("Detect Indentation from Content", { exact: true }).click();
+  await expect(indentation).toHaveText("Spaces: 2");
+  await indentation.click();
+  await picker.getByText("Convert Indentation to Tabs", { exact: true }).click();
+  await expect(indentation).toHaveText("Tab Size: 2");
+  await expect.poll(() => readFile(filename, "utf8")).toBe("root\n\tfirst\n\tsecond\n");
+});
+
 test("browser trailing whitespace uses markers rather than an error background", async ({
   page,
   withWorkspace,
@@ -1102,6 +1148,183 @@ async function savedEditorDrafts(page: Page) {
 
 test.describe("Monaco Electron file editing", () => {
   test.skip(process.env.MIXER_WEB_PLATFORM !== "electron", "Uses the Electron editor overlay");
+  test("reports implicit any as an error in JSX governed by a nested jsconfig", async ({
+    page,
+    withWorkspace,
+  }) => {
+    const gate = await installDaemonWebSocketGate(page);
+    await installDesktopRuntime(page, {
+      serverId: getServerId(),
+      daemonListen: `127.0.0.1:${getE2EDaemonPort()}`,
+      platform: "linux",
+    });
+    const workspace = await withWorkspace({ prefix: "checked-jsx-" });
+    const code = path.join(workspace.repoPath, "code");
+    await mkdir(code);
+    await writeFile(
+      path.join(code, "jsconfig.json"),
+      JSON.stringify({
+        compilerOptions: { checkJs: true, jsx: "preserve" },
+        include: ["*.jsx"],
+      }),
+    );
+    await writeFile(
+      path.join(code, "example.jsx"),
+      "export const mapStateToProps = (state) => ({ value: state.value });\n",
+    );
+    await workspace.navigateTo();
+    await openFileExplorer(page);
+    await expandFolder(page, "code");
+    await openFileFromExplorer(page, "example.jsx");
+    const frame = page
+      .getByTestId("file-source-editor")
+      .filter({ visible: true })
+      .frameLocator("iframe");
+    const inlineError = frame.locator(".mixer-error-lens-error");
+    await expect(inlineError.first()).toBeAttached({ timeout: 30_000 });
+    expect(await inlineError.evaluateAll(errorLensMessage)).toContain(
+      "Parameter 'state' implicitly has an 'any' type.",
+    );
+    const status = page.getByTestId("status-bar-problems");
+    await expect(status).toHaveAccessibleName("Problems: Errors 1, Warnings 0");
+    await status.click();
+    await expect(
+      page.getByTestId("workspace-problems-panel").getByText("typescript(7006)"),
+    ).toBeVisible();
+    await expect(inlineError.first()).toHaveCSS("user-select", "none");
+    await expect(inlineError.first()).toHaveCSS("pointer-events", "none");
+    await frame.getByRole("textbox", { name: "Editor content", exact: true }).focus();
+    await page.keyboard.press("Control+Home");
+    await page.keyboard.press("End");
+    gate.holdNextClientRequest("workspace.language.query.request");
+    await page.keyboard.insertText(" // still typing");
+    await gate.waitForHeldClientRequest();
+    await expect(frame.locator(".view-line").filter({ has: inlineError })).toContainText(
+      /still\s+typing\s+Parameter/,
+    );
+    gate.releaseHeldClientRequest();
+  });
+  test("shows compact Problems rows with readable locations and expandable details", async ({
+    page,
+    withWorkspace,
+  }) => {
+    await installDesktopRuntime(page, {
+      serverId: getServerId(),
+      daemonListen: `127.0.0.1:${getE2EDaemonPort()}`,
+      platform: "linux",
+    });
+    const workspace = await withWorkspace({ prefix: "compact-problems-" });
+    const unexpected = "unexpected value ".repeat(135);
+    await writeFile(
+      path.join(workspace.repoPath, "tsconfig.json"),
+      '{"compilerOptions":{"noErrorTruncation":true}}',
+    );
+    await writeFile(
+      path.join(workspace.repoPath, "broken.ts"),
+      `export const value: "expected" = "${unexpected}";\nexport function unusedParameter(uri: string) { return value; }\n`,
+    );
+    await workspace.navigateTo();
+    await openWorkspaceFile(page, "broken.ts");
+    const frame = page
+      .getByTestId("file-source-editor")
+      .filter({ visible: true })
+      .frameLocator("iframe");
+    const unusedMessage = frame.locator(".mixer-error-lens-warning");
+    await expect(unusedMessage.first()).toBeAttached({ timeout: 30_000 });
+    expect(await unusedMessage.evaluateAll(errorLensMessage)).toContain("never read");
+    await expect(unusedMessage.first()).toHaveCSS("color", /rgb\((250, 151, 58|255, 148, 47)\)/);
+    await expect(frame.locator(".mixer-error-lens-line-warning")).not.toHaveCount(0);
+    await expect(frame.locator(".mixer-error-lens-line-error")).not.toHaveCount(0);
+    await expect(frame.locator(".squiggly-hint")).toHaveCount(0);
+    const unusedToken = frame.locator(".squiggly-inline-unnecessary").filter({ hasText: "uri" });
+    await expect(unusedToken).toBeVisible();
+    await expect(unusedToken).toHaveCSS("opacity", /^0\.[0-6]\d*$/);
+    const status = page.getByTestId("status-bar-problems");
+    await status.click();
+    const panel = page.getByTestId("workspace-bottom-panel");
+    const file = panel.getByRole("button", { name: "broken.ts, 2 problems" });
+    const diagnostic = panel.getByRole("button", { name: /Error: Type .* is not assignable/ });
+    await expect(diagnostic).toBeVisible({ timeout: 30_000 });
+    await expect(diagnostic.locator("svg")).toHaveCSS("width", "14px");
+    await expect(diagnostic.getByText("[Ln 1, Col 14]")).toBeVisible();
+    await expect(status).toHaveAccessibleName("Problems: Errors 1, Warnings 1");
+    const compact = await diagnostic.boundingBox();
+    await panel.getByRole("button", { name: "Show full message" }).first().click();
+    await expect
+      .poll(async () => (await diagnostic.boundingBox())?.height ?? 0)
+      .toBeGreaterThan(compact?.height ?? 0);
+    await panel.getByRole("button", { name: "Show compact message" }).click();
+    await file.click();
+    await expect(diagnostic).toHaveCount(0);
+    await file.click();
+    await expect(diagnostic).toBeVisible();
+    const filter = panel.getByRole("textbox", { name: "Filter problems" });
+    await filter.fill("unmatched-file");
+    await expect(panel.getByText("No matching problems.")).toBeVisible();
+    await filter.fill("2322");
+    await expect(diagnostic).toBeVisible();
+    await panel.getByRole("button", { name: "Clear filter" }).click();
+    await expect(filter).toHaveValue("");
+    await panel.getByRole("button", { name: "Collapse all files" }).click();
+    await expect(diagnostic).toHaveCount(0);
+    await panel.getByRole("button", { name: "Expand all files" }).click();
+    await expect(diagnostic).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath("problems-panel.png") });
+  });
+  test("resizes the Bottom Panel while the editor can still reach the end of the file", async ({
+    page,
+    withWorkspace,
+  }) => {
+    await installDesktopRuntime(page, {
+      serverId: getServerId(),
+      daemonListen: `127.0.0.1:${getE2EDaemonPort()}`,
+      platform: "linux",
+    });
+    const workspace = await withWorkspace({ prefix: "bottom-panel-resize-" });
+    const filename = "long-file.txt";
+    const lastLine = "End of the file";
+    await writeFile(
+      path.join(workspace.repoPath, filename),
+      `${Array.from({ length: 300 }, (_, index) => `Line ${index + 1}`).join("\n")}\n${lastLine}`,
+    );
+    await workspace.navigateTo();
+    await openWorkspaceFile(page, filename);
+
+    const sourceEditor = page.getByTestId("file-source-editor").filter({ visible: true });
+    const frame = sourceEditor.frameLocator("iframe");
+    await expect(frame.locator(".view-lines")).toContainText("Line 1");
+    await page.getByTestId("status-bar-problems").click();
+    const panel = page.getByTestId("workspace-bottom-panel");
+    await expect(panel).toBeVisible();
+    const before = await panel.boundingBox();
+    const divider = await page
+      .getByTestId("workspace-bottom-panel-resize")
+      .getByRole("separator")
+      .boundingBox();
+    if (!before || !divider) throw new Error("Missing Bottom Panel splitter");
+    await page.mouse.move(divider.x + divider.width / 2, divider.y + divider.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(divider.x + divider.width / 2, divider.y + divider.height / 2 - 150, {
+      steps: 10,
+    });
+    await page.mouse.up();
+
+    await expect
+      .poll(async () => (await panel.boundingBox())?.height ?? 0)
+      .toBeGreaterThan(before.height + 100);
+    const expanded = await panel.boundingBox();
+    const editorBox = await sourceEditor.boundingBox();
+    if (!expanded || !editorBox) throw new Error("Missing resized panel or editor");
+    expect(editorBox.y + editorBox.height).toBeLessThanOrEqual(expanded.y + 1);
+    const island = await page.getByTestId("workspace-main-island").boundingBox();
+    if (!island) throw new Error("Missing editor island");
+    expect(expanded.y - island.y - island.height).toBeCloseTo(4, 0);
+    await frame.getByRole("textbox").focus();
+    await page.keyboard.press("Control+End");
+    await expect(frame.locator(".view-lines")).toContainText(lastLine);
+    await panel.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(panel).toBeHidden();
+  });
   for (const colorScheme of ["dark", "light"] as const) {
     test(`changes language mode from the right status bar with a VS Code-style quick picker in ${colorScheme} without losing edits or undo`, async ({
       page,
@@ -1816,11 +2039,12 @@ test.describe("Monaco Electron file editing", () => {
     await expect(page.getByTestId("file-preview-loading")).toBeVisible();
     await expect(page.getByText(/Loading file/)).toHaveCount(0);
     await expect(page.getByRole("progressbar", { name: /Loading file/ })).toBeVisible();
+    const sourceFrame = page.getByTestId("file-source-editor").frameLocator("iframe");
+    await expect(sourceFrame.locator("#editor")).toBeAttached();
+    await expect(sourceFrame.locator(".view-lines")).toHaveCount(0);
     gate.releaseHeldFileRead();
     await expect(page.getByTestId("file-preview-loading")).toHaveCount(0);
-    await expect(
-      page.getByTestId("file-source-editor").frameLocator("iframe").locator(".view-lines"),
-    ).toContainText("quiet = true");
+    await expect(sourceFrame.locator(".view-lines")).toContainText("quiet = true");
   });
 
   test("keeps the source editor alive across Preview switches", async ({ page, withWorkspace }) => {
@@ -1833,6 +2057,22 @@ test.describe("Monaco Electron file editing", () => {
     await writeFile(filename, text);
     await workspace.navigateTo();
     await openWorkspaceFile(page, "notes.md");
+    const tab = page.getByTestId("workspace-tab-file_notes.md");
+    await tab.hover();
+    const toggle = page.getByTestId("file-preview-toggle");
+    const close = tab.locator("..").getByTestId(/^workspace-file-close-/);
+    await expect(toggle).toBeVisible();
+    await expect(close).toBeVisible();
+    const [tabBox, toggleBox, closeBox] = await Promise.all([
+      tab.boundingBox(),
+      toggle.boundingBox(),
+      close.boundingBox(),
+    ]);
+    if (!tabBox || !toggleBox || !closeBox) throw new Error("Missing Markdown tab controls");
+    expect(toggleBox.x).toBeGreaterThan(tabBox.x);
+    expect(toggleBox.x + toggleBox.width).toBeLessThanOrEqual(closeBox.x);
+    expect(closeBox.x + closeBox.width).toBeLessThanOrEqual(tabBox.x + tabBox.width);
+    await expect(page.getByTestId("file-panel-bar")).toHaveCount(0);
     await selectFileView(page, "Source");
     const source = page.getByTestId("file-source-editor").frameLocator("iframe");
     await expect(source.locator(".view-lines")).toBeVisible();
@@ -2520,8 +2760,13 @@ test.describe("Monaco Electron file editing", () => {
     test.setTimeout(120_000);
     await page.emulateMedia({ colorScheme: "dark" });
     const workspace = await withWorkspace({ prefix: "monaco-editing-" });
+    await page.setViewportSize({ width: 1800, height: 900 });
     const sourcePath = path.join(workspace.repoPath, "source.ts");
     await writeFile(sourcePath, "const answer: string = 42;\r\n", "utf8");
+    execFileSync("git", ["add", "source.ts"], { cwd: workspace.repoPath });
+    execFileSync("git", ["-c", "commit.gpgsign=false", "commit", "-m", "Add source fixture"], {
+      cwd: workspace.repoPath,
+    });
     await writeFile(path.join(workspace.repoPath, "invalid.json"), '{"answer": }\n', "utf8");
     await workspace.navigateTo();
     await openWorkspaceFile(page, "source.ts");
@@ -2529,11 +2774,48 @@ test.describe("Monaco Electron file editing", () => {
     const input = frame.locator(".view-lines");
     await expect(input).toBeVisible({ timeout: 30_000 });
     await expect(frame.locator(".squiggly-error")).toBeVisible({ timeout: 30_000 });
-    await expect(
-      frame.locator(".mixer-error-lens-error").filter({ hasText: "not assignable" }).first(),
-    ).toBeVisible();
+    const inlineError = frame.locator(".mixer-error-lens-error");
+    await expect(inlineError.first()).toBeAttached();
+    expect(await inlineError.evaluateAll(errorLensMessage)).toBe(
+      "Type 'number' is not assignable to type 'string'.",
+    );
+    await expect(inlineError.first()).toHaveCSS("color", "rgb(255, 100, 100)");
+    await frame
+      .locator(".view-line span")
+      .filter({ hasText: /^answer$/ })
+      .hover();
+    await expect(frame.locator(".monaco-hover").getByText("View Problem")).toBeVisible();
     const keyword = frame.locator(".view-line span").filter({ hasText: /^const$/ });
     await expect(keyword).toHaveCSS("color", "rgb(249, 117, 131)");
+    const editorRoot = frame.locator("#editor");
+    await editorRoot.evaluate(recordMonacoBufferTraffic);
+    await input.click();
+    await page.keyboard.press("Control+Home");
+    const annotation = frame
+      .locator(".view-line")
+      .filter({ has: inlineError })
+      .locator(".mixer-git-inline")
+      .first();
+    await expect(annotation).toBeVisible();
+    expect(
+      await annotation.evaluate((git) => {
+        const error = Array.from(
+          git.closest(".view-line")?.querySelectorAll(".mixer-error-lens-error") ?? [],
+        ).at(-1);
+        return (
+          error !== null &&
+          error !== undefined &&
+          error.getBoundingClientRect().right <= git.getBoundingClientRect().left
+        );
+      }),
+    ).toBe(true);
+    await page.keyboard.insertText(" ");
+    await expect(editorRoot).toHaveAttribute(
+      "data-test-buffer-change",
+      '[{"offset":0,"length":0,"text":" "}]',
+    );
+    await expect(editorRoot).toHaveAttribute("data-test-buffer-ack", "1");
+    await expect(editorRoot).not.toHaveAttribute("data-test-buffer-snapshot", "true");
     await input.click();
     await page.keyboard.press("Control+a");
     await page.keyboard.insertText("const answer = 43;\n");
@@ -2552,7 +2834,7 @@ test.describe("Monaco Electron file editing", () => {
       .filter({ visible: true })
       .frameLocator("iframe");
     await expect(jsonFrame.locator(".squiggly-error")).toBeVisible({ timeout: 30_000 });
-    await expect(jsonFrame.locator(".mixer-error-lens-error").first()).toBeVisible();
+    await expect(jsonFrame.locator(".mixer-error-lens-error").first()).toBeAttached();
     await page.screenshot({ path: test.info().outputPath("monaco-json-lsp.png") });
   });
 
@@ -2611,6 +2893,32 @@ async function replaceEditorText(page: Page, content: string): Promise<void> {
   await editor(page).fill(content);
 }
 
+function recordMonacoBufferTraffic(node: Element) {
+  const frameWindow = node.ownerDocument.defaultView;
+  if (!frameWindow) throw new Error("Missing editor frame");
+  frameWindow.parent.addEventListener("message", (event) => {
+    if (event.source === frameWindow && event.data?.type === "buffer-edits") {
+      node.setAttribute("data-test-buffer-change", JSON.stringify(event.data.edits));
+    }
+  });
+  frameWindow.addEventListener("message", (event) => {
+    if (event.source === frameWindow.parent && event.data?.type === "acknowledge-change") {
+      node.setAttribute("data-test-buffer-ack", String(event.data.revision));
+    }
+    if (event.source === frameWindow.parent && event.data?.type === "content") {
+      node.setAttribute("data-test-buffer-snapshot", "true");
+    }
+  });
+}
+
+function errorLensMessage(elements: Element[]): string {
+  return elements
+    .map((element) => element.textContent)
+    .join("")
+    .replaceAll("\u00a0", " ")
+    .trim();
+}
+
 async function openWorkspaceFile(page: Page, filename: string): Promise<void> {
   const tree = page.getByTestId("file-explorer-tree-scroll");
   if (!(await tree.isVisible())) await openFileExplorer(page);
@@ -2626,12 +2934,19 @@ function htmlPreview(page: Page) {
 }
 
 async function selectFileView(page: Page, view: "Preview" | "Source"): Promise<void> {
-  const option = page.getByTestId("file-panel-bar").getByRole("button", {
-    name: view,
-    exact: true,
-  });
+  const toggle = page.getByTestId("file-preview-toggle");
+  const segment = page
+    .getByTestId("file-panel-bar")
+    .getByRole("button", { name: view, exact: true });
+  const option = toggle.and(page.getByRole("button", { name: view, exact: true })).or(segment);
   await option.click();
-  await expect(option).toHaveAttribute("aria-selected", "true");
+  await expect(
+    toggle
+      .and(
+        page.getByRole("button", { name: view === "Source" ? "Preview" : "Source", exact: true }),
+      )
+      .or(segment.and(page.locator('[aria-selected="true"]'))),
+  ).toBeVisible();
 }
 
 /** How many times the app has read the file's contents from the daemon. */
@@ -3164,8 +3479,8 @@ test.describe("CodeMirror workspace file editing", () => {
     await expect(page.getByTestId(`workspace-tab-tooltip-file_${relativePath}`)).toHaveText(
       relativePath,
     );
-    await expect(page.getByTestId("file-panel-bar")).not.toContainText("visuals.md");
-    const modeControl = page.getByTestId("file-preview-mode");
+    await expect(page.getByTestId("file-panel-bar")).toHaveCount(0);
+    const modeControl = page.getByTestId("file-preview-toggle");
     await expect(modeControl).toBeVisible();
     await selectFileView(page, "Source");
 

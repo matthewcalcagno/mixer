@@ -270,30 +270,30 @@ describe("retainWorkspaceTabMeasuredWidth", () => {
 
 describe("resolveWorkspaceTabChipBackdrop", () => {
   const themes = { light: lightTheme, dark: darkTheme, pureBlack: darkPureBlackTheme };
-  const rails = {
-    sidebar: "surfaceSidebar",
-    surface: "surface0",
-  } as const;
+  it("keeps the editor background when a tab is active or hovered", () => {
+    expect(
+      resolveWorkspaceTabChipBackdrop({ rail: "surface", isActiveFocused: true, isFilled: true }),
+    ).toBe("surface0");
+    expect(
+      resolveWorkspaceTabChipBackdrop({ rail: "surface", isActiveFocused: false, isFilled: true }),
+    ).toBe("surface0");
+  });
 
-  it("paints the active chip in a colour the rail does not already use, in every theme", () => {
-    for (const [, theme] of Object.entries(themes)) {
-      for (const [rail, resting] of Object.entries(rails) as Array<
-        [keyof typeof rails, (typeof rails)[keyof typeof rails]]
-      >) {
-        const active = resolveWorkspaceTabChipBackdrop({
-          rail,
-          isActiveFocused: true,
-          isFilled: true,
-        });
-        const filled = resolveWorkspaceTabChipBackdrop({
-          rail,
-          isActiveFocused: false,
-          isFilled: true,
-        });
-        expect(theme.colors[active]).not.toBe(theme.colors[resting]);
-        expect(theme.colors[filled]).not.toBe(theme.colors[resting]);
-        expect(theme.colors[active]).not.toBe(theme.colors[filled]);
-      }
+  it("distinguishes selected, hovered and resting sidebar tabs in every theme", () => {
+    for (const theme of Object.values(themes)) {
+      const active = resolveWorkspaceTabChipBackdrop({
+        rail: "sidebar",
+        isActiveFocused: true,
+        isFilled: true,
+      });
+      const hovered = resolveWorkspaceTabChipBackdrop({
+        rail: "sidebar",
+        isActiveFocused: false,
+        isFilled: true,
+      });
+      expect(
+        new Set([theme.colors[active], theme.colors[hovered], theme.colors.surfaceSidebar]).size,
+      ).toBe(3);
     }
   });
 

@@ -20,6 +20,7 @@ const report = z.object({
       message: z.string(),
       source: z.string().optional(),
       code: z.union([z.string(), z.number()]).optional(),
+      tags: z.array(z.literal([1, 2])).optional(),
     }),
   ),
 });
@@ -85,7 +86,7 @@ export function useWorkspaceFileDiagnostics({
                 value: {
                   content: snapshot.content,
                   markers: parsed.data.diagnostics.map(
-                    ({ range, severity, message, source, code }) => ({
+                    ({ range, severity, message, source, code, tags }) => ({
                       startLineNumber: range.start.line + 1,
                       startColumn: range.start.character + 1,
                       endLineNumber: range.end.line + 1,
@@ -94,6 +95,7 @@ export function useWorkspaceFileDiagnostics({
                       message,
                       source,
                       code: code === undefined ? undefined : String(code),
+                      tags,
                     }),
                   ),
                 },

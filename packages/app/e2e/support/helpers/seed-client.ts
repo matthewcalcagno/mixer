@@ -171,9 +171,7 @@ export interface SeedDaemonClient extends Pick<DaemonClient, "invokePluginRpc"> 
       workspaceMarkUnread?: boolean;
     } | null;
   } | null;
-  fetchAgentHistory(options?: {
-    page?: { limit: number };
-  }): Promise<{ entries: Array<{ agent: { id: string } }> }>;
+  fetchAgentHistory: DaemonClient["fetchAgentHistory"];
   subscribeTerminal(
     terminalId: string,
   ): Promise<{ terminalId: string; slot: number; error: null } | { error: string }>;

@@ -39,17 +39,15 @@ describe("resolveSidebarNavItems", () => {
     });
 
     expect(summarize(items)).toEqual([
-      { key: "new-workspace", visible: true },
-      { key: "history", visible: true },
       { key: "search", visible: true },
       { key: kanbanKey, visible: true },
       { key: notesKey, visible: true },
     ]);
-    expect(items[3]).toEqual({ kind: "plugin", key: kanbanKey, group: kanban, visible: true });
+    expect(items[1]).toEqual({ kind: "plugin", key: kanbanKey, group: kanban, visible: true });
     expect(items[0]).toEqual({
       kind: "builtin",
-      key: "new-workspace",
-      id: "new-workspace",
+      key: "search",
+      id: "search",
       visible: true,
     });
   });
@@ -58,16 +56,11 @@ describe("resolveSidebarNavItems", () => {
     const items = resolveSidebarNavItems({
       section: "header",
       pluginGroups: [notes, kanban],
-      preferences: [
-        { key: kanbanKey, visible: false },
-        { key: "new-workspace", visible: false },
-      ],
+      preferences: [{ key: kanbanKey, visible: false }],
     });
 
     expect(summarize(items)).toEqual([
       { key: kanbanKey, visible: false },
-      { key: "new-workspace", visible: false },
-      { key: "history", visible: true },
       { key: "search", visible: true },
       { key: notesKey, visible: true },
     ]);
@@ -80,11 +73,12 @@ describe("resolveSidebarNavItems", () => {
       preferences: [
         { key: notesKey, visible: false },
         { key: "bogus", visible: true },
+        { key: "new-workspace", visible: true },
         { key: "history", visible: true },
       ],
     });
 
-    expect(items.map((item) => item.key)).toEqual(["history", "new-workspace", "search"]);
+    expect(items.map((item) => item.key)).toEqual(["search"]);
   });
 
   it("lets the first of duplicate keys win", () => {
@@ -92,16 +86,12 @@ describe("resolveSidebarNavItems", () => {
       section: "header",
       pluginGroups: [],
       preferences: [
-        { key: "history", visible: false },
-        { key: "history", visible: true },
+        { key: "search", visible: false },
+        { key: "search", visible: true },
       ],
     });
 
-    expect(summarize(items)).toEqual([
-      { key: "history", visible: false },
-      { key: "new-workspace", visible: true },
-      { key: "search", visible: true },
-    ]);
+    expect(summarize(items)).toEqual([{ key: "search", visible: false }]);
   });
 });
 
@@ -126,39 +116,30 @@ describe("setSidebarNavItemVisible", () => {
     const next = setSidebarNavItemVisible({ items, key: "search", visible: false, previous: [] });
 
     expect(next).toEqual([
-      { key: "new-workspace", visible: true },
-      { key: "history", visible: true },
       { key: "search", visible: false },
       { key: kanbanKey, visible: true },
     ]);
   });
 
   it("carries preferences for unavailable plugins through an unrelated edit", () => {
-    const previous: SidebarNavPreference[] = [
-      { key: notesKey, visible: false },
-      { key: "history", visible: true },
-    ];
+    const previous: SidebarNavPreference[] = [{ key: notesKey, visible: false }];
     const items = resolveSidebarNavItems({
       section: "header",
       pluginGroups: [],
       preferences: previous,
     });
 
-    const next = setSidebarNavItemVisible({ items, key: "history", visible: false, previous });
+    const next = setSidebarNavItemVisible({ items, key: "search", visible: false, previous });
 
     expect(next).toEqual([
       { key: notesKey, visible: false },
-      { key: "history", visible: false },
-      { key: "new-workspace", visible: true },
-      { key: "search", visible: true },
+      { key: "search", visible: false },
     ]);
   });
 
   it("keeps an unavailable plugin in its configured position", () => {
     const previous: SidebarNavPreference[] = [
-      { key: "new-workspace", visible: true },
       { key: notesKey, visible: false },
-      { key: "history", visible: true },
       { key: "search", visible: true },
     ];
     const items = resolveSidebarNavItems({
@@ -167,13 +148,11 @@ describe("setSidebarNavItemVisible", () => {
       preferences: previous,
     });
 
-    const next = setSidebarNavItemVisible({ items, key: "history", visible: false, previous });
+    const next = setSidebarNavItemVisible({ items, key: "search", visible: false, previous });
 
     expect(next).toEqual([
-      { key: "new-workspace", visible: true },
       { key: notesKey, visible: false },
-      { key: "history", visible: false },
-      { key: "search", visible: true },
+      { key: "search", visible: false },
     ]);
     expect(
       summarize(
@@ -207,31 +186,21 @@ describe("moveSidebarNavItem", () => {
   });
 
   it("moves an item up", () => {
-    const next = moveSidebarNavItem({ items, key: "search", direction: "up", previous: [] });
+    const next = moveSidebarNavItem({ items, key: kanbanKey, direction: "up", previous: [] });
 
-    expect(next.map((preference) => preference.key)).toEqual([
-      "new-workspace",
-      "search",
-      "history",
-      kanbanKey,
-    ]);
+    expect(next.map((preference) => preference.key)).toEqual([kanbanKey, "search"]);
   });
 
   it("moves an item down", () => {
     const next = moveSidebarNavItem({ items, key: "search", direction: "down", previous: [] });
 
-    expect(next.map((preference) => preference.key)).toEqual([
-      "new-workspace",
-      "history",
-      kanbanKey,
-      "search",
-    ]);
+    expect(next.map((preference) => preference.key)).toEqual([kanbanKey, "search"]);
   });
 
   it("leaves the order alone at the boundaries", () => {
     const first = moveSidebarNavItem({
       items,
-      key: "new-workspace",
+      key: "search",
       direction: "up",
       previous: [],
     });
@@ -253,7 +222,7 @@ describe("moveSidebarNavItem", () => {
       { key: notesKey, visible: true },
     ];
 
-    const next = moveSidebarNavItem({ items, key: "history", direction: "up", previous });
+    const next = moveSidebarNavItem({ items, key: "search", direction: "up", previous });
 
     expect(next.filter((preference) => preference.key === notesKey)).toEqual([
       { key: notesKey, visible: false },
@@ -263,9 +232,7 @@ describe("moveSidebarNavItem", () => {
 
 describe("builtinSidebarNavShortcutAction", () => {
   it("maps only the builtins that have a keyboard shortcut", () => {
-    expect(builtinSidebarNavShortcutAction("new-workspace")).toBe("new-workspace");
     expect(builtinSidebarNavShortcutAction("search")).toBe("toggle-command-center");
-    expect(builtinSidebarNavShortcutAction("history")).toBeNull();
   });
 });
 
@@ -340,9 +307,9 @@ it("ignores a retired Schedule row in saved sidebar preferences", () => {
     pluginGroups: [],
     preferences: [
       { key: "schedules", visible: true },
-      { key: "history", visible: false },
+      { key: "search", visible: false },
     ],
   });
-  expect(items.map((item) => item.key)).toEqual(["history", "new-workspace", "search"]);
+  expect(items.map((item) => item.key)).toEqual(["search"]);
   expect(items[0].visible).toBe(false);
 });
