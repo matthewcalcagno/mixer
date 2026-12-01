@@ -1,0 +1,193 @@
+docs/agent-lifecycle.md
+  s_9b7595786f13e9::t_a1d15d619d6ebd 184,222,226,234
+docs/data-model.md
+  s_83e445a3098934::t_64ef74ba22fe31 460-461
+docs/design.md
+  s_9b7595786f13e9::t_e2945147571da1 38-39,97,121,155,222,226,243,245,277
+docs/expo-router.md
+  s_9b7595786f13e9::t_89123e3e9d0065 20,65,93
+docs/file-editor.md
+  s_83e445a3098934::t_07cb10a82f0244 25-29,59-62,188-190,213-219
+docs/glossary.md
+  s_9b7595786f13e9::t_79edfb0cb7cc7a 22
+package-lock.json
+  s_9b7595786f13e9::t_fea980acf4c95a 29946,32808,33369-33381
+packages/app/e2e/browser/agent-message-submission.spec.ts
+  s_83e445a3098934::t_a51f398b0caf36 48-49,447-450
+packages/app/e2e/browser/archive-tab.spec.ts
+  s_9b7595786f13e9::t_ba58605fa1c273 10,20,51,56,85-86,91,102
+packages/app/e2e/browser/archived-codex-agent.real.spec.ts
+  s_9b7595786f13e9::t_3d0e2c457d4c21 13,81
+packages/app/e2e/browser/auto-archive-after-merge.real.spec.ts
+  s_9b7595786f13e9::t_6bd1045deb6ab8 3,14,26,42,110
+packages/app/e2e/browser/client-slash-commands.spec.ts
+  s_9b7595786f13e9::t_b0b5b220c6b436 5,10-11,40,62-68,119,122,130,133,142,148
+packages/app/e2e/browser/composer-autocomplete.spec.ts
+  s_9b7595786f13e9::t_14a997d72fcf69 8,18-21,152,436,662
+packages/app/e2e/browser/empty-pane-keyboard.spec.ts
+  s_9b7595786f13e9::t_014ee1c53f0909 65,68
+packages/app/e2e/browser/explorer-sidebar.spec.ts
+  s_83e445a3098934::t_82cb4ca605a660 873
+packages/app/e2e/browser/explorer-surface-upgrade.spec.ts
+  s_9b7595786f13e9::t_42cf57e895ca15 97
+packages/app/e2e/browser/file-editing.spec.ts
+  s_2de26a453a5302::t_ad0c5721395da6 349-353,507-508,527-534,881-911,1151-1327,2042-2044,2047,2060-2075,2763,2766-2769,2777-2787,2790-2818,2837,2896-2921,2937-2941,2943-2949,3482-3483
+packages/app/e2e/browser/new-workspace-entry.spec.ts
+  s_9b7595786f13e9::t_7b243f5fcc1b28 460-462,490
+packages/app/e2e/browser/plugin-sidebar-items.spec.ts
+  s_9b7595786f13e9::t_8d7cb1bf3b19dd 270-273,276,287,304-305
+packages/app/e2e/browser/sidebar-model-b.spec.ts
+  s_9b7595786f13e9::t_2a9e611db9a3a3 80,109,138
+packages/app/e2e/browser/sidebar-nav-settings.spec.ts
+  s_83e445a3098934::t_65b0153cf9cfea 12,24,146,172,176-180,189,191-192,196,200-202,205,210,219-220
+packages/app/e2e/browser/sidebar-workspace.spec.ts
+  s_9b7595786f13e9::t_5ae276ada890f0 960,1028,1031,1040,1055,1089,1103
+packages/app/e2e/browser/workspace-setup-streaming.spec.ts
+  s_9b7595786f13e9::t_444315cdc4b67d 26,244
+packages/app/e2e/browser/worktree-codex-restore.real.spec.ts
+  s_9b7595786f13e9::t_e6c69c5f72e444 19,51
+packages/app/e2e/browser/worktree-restore-after-restart.spec.ts
+  s_9b7595786f13e9::t_3378617f5d61f5 6,12,26,86,91,135-142
+packages/app/e2e/browser/worktree-restore.spec.ts
+  s_9b7595786f13e9::t_29c1d06dcafd64 22,31,68,105,109-112,155,174,185,197,206,220,308,334,371,387,429,462,476
+packages/app/e2e/support/helpers/archive-tab.ts
+  s_9b7595786f13e9::t_ae17c2f01369c4 7
+packages/app/e2e/support/helpers/codex-workspace-restore.ts
+  s_9b7595786f13e9::t_d7303bd8949ce8 150-152
+packages/app/e2e/support/helpers/new-workspace.ts
+  s_9b7595786f13e9::t_73594736336877 9,202-203
+packages/app/e2e/support/helpers/sidebar-nav-settings.ts
+  s_9b7595786f13e9::t_7dac53b0b09fa8 118,127-130
+packages/app/e2e/support/helpers/sidebar.ts
+  s_9b7595786f13e9::t_6235ecdeaae2f1 248,252
+packages/app/e2e/support/helpers/workspace-setup.ts
+  s_9b7595786f13e9::t_36f158b46e457c 6,290-291
+packages/app/src/app/_layout.tsx
+  s_9b7595786f13e9::t_1a2dc21eafd9fe 719
+packages/app/src/command-center/root-registration.tsx
+  s_9b7595786f13e9::t_b04c3d8e072536 27
+packages/app/src/command-center/workspace-contributions.ts
+  s_83e445a3098934::t_880c1907236b6c 660
+packages/app/src/components/desktop/window-titlebar.test.tsx
+  s_2de26a453a5302::t_7a4b4b8837245d 3,7-13,25-32,49,95-105
+packages/app/src/components/desktop/window-titlebar.tsx
+  s_2de26a453a5302::t_f4cfba36f8b522 1,4,12,24,33,35,39-45,63-66,68-80,82,117-119,121,123-136
+packages/app/src/components/file-explorer-pane.tsx
+  s_83e445a3098934::t_2ad4e31075d93d 32,638,931-932,1324,1699
+packages/app/src/components/sidebar/sidebar-nav-rows.tsx
+  s_2de26a453a5302::t_8ad6034b597f2b 1-2,7-10,39-49
+packages/app/src/file-explorer/tree.test.ts
+  s_83e445a3098934::t_3e6bbfada4fd39 4,201-209
+packages/app/src/file-explorer/tree.ts
+  s_83e445a3098934::t_d4efffbe1c94a8 41,58,79,134,136-137
+packages/app/src/file-panels/source/editor/documents.ts
+  s_4e32138f7577a9::t_bfa2aea356927c 7,333-339,350,356,366,370-371,375-384
+packages/app/src/file-panels/source/editor/language-bridge.electron.test.ts
+  s_9b7595786f13e9::t_444efe23bd8ec1 15,91,98-99,109-110,128-205
+packages/app/src/file-panels/source/editor/monaco/git-annotations.ts
+  s_83e445a3098934::t_6a0a6c2081000d 117,119-122
+packages/app/src/file-panels/source/editor/monaco/indentation-picker.js
+  s_4e32138f7577a9::t_f305c6fecb5844 1-40
+packages/app/src/file-panels/source/editor/monaco/messages.ts
+  s_4e32138f7577a9::t_779ae1046ecf77 6-12,32,47,54-66,99,110,136,148-154
+packages/app/src/file-panels/source/editor/monaco/preferences.ts
+  s_4e32138f7577a9::t_87d0563e589e7d 76-80
+packages/app/src/file-panels/source/editor/status.ts
+  s_4e32138f7577a9::t_05246cc23a31f8 3-4,9,15,34-37
+packages/app/src/file-panels/source/editor/view.electron.tsx
+  s_83e445a3098934::t_d2da4e8e0a0ea5 105-111,196,211-215,289-291,310,314-315,355,430,443-493,525-539,579,581-592,645,651-657
+packages/app/src/hooks/use-archive-agent.ts
+  s_9b7595786f13e9::t_c222f19f681753 3
+packages/app/src/screens/settings/sidebar/sidebar-nav-section.tsx
+  s_9b7595786f13e9::t_c492f86b7eed4c 5
+packages/app/src/screens/workspace/bottom-panel-state.ts
+  s_9b7595786f13e9::t_2d1770e71f68d2 1-15
+packages/app/src/screens/workspace/explorer-sidebar/activity-tab.tsx
+  s_2de26a453a5302::t_f3f80900de2117 8,10-11,35,39,44,48,57-63,71-73,93-104,113-119,123,130-149
+packages/app/src/screens/workspace/workspace-bottom-panel.tsx
+  s_83e445a3098934::t_c95c39779d9eed 1-90
+packages/app/src/screens/workspace/workspace-desktop-tabs-row.tsx
+  s_2de26a453a5302::t_54e89a5382bc07 1-10,13,16-17,29,32-33,113-117,154,156,159-169,187-188,499-501,725,751,759-763,781-846,857,869-870,881,894-895,949-950,962,966,977,983,1042,1048,1052,1056,1058,1121,1126,1143,1165-1170,1231-1268,1309-1315,1332,1344-1347,1353,1362,1403-1408,1410,1499-1501,1509-1510,1512,1515-1516,1519,1525-1528,1599,1616-1617,1632,1646,1651,1688,1715,1736,1781-1785,1794-1795,1810,1826-1827,1842,1902,1916,1928-1929,1947-1949,1951,1966,1970-1971,1978,1981-1983,1999-2013,2015-2051,2058,2061-2062,2089,2092,2116-2126,2131,2137
+packages/app/src/screens/workspace/workspace-problems-panel.tsx
+  s_4e32138f7577a9::t_d0adefa3e1b2fd 1,3,5,7,9-36,39-41,43-44,46-51,53-73,77-78,81-97,99-101,103-149,151-169,171-175,178-184,186-194,196-200,202-214,216-226,228,232,234-236,240-260,263-268,270-277,279-283,285-306,310-333,335-336,338,340-342,344-345,348-351,353-354,357-360,362,365-366,368-377,379-381,383-399,401-402,404-407,411-412,414-418,420-431,433,436-438,440-444,446-447,449,451,453,455-456,458
+packages/app/src/screens/workspace/workspace-screen.tsx
+  s_2de26a453a5302::t_19d53a16e4874a 206,299-303,2758,2760,3283-3321,3323-3325,3327
+packages/app/src/screens/workspace/workspace-tab-layout.test.ts
+  s_83e445a3098934::t_9b804538c26cc0 273-280,282-296
+packages/app/src/sidebar-nav/model.test.ts
+  s_9b7595786f13e9::t_83f145a3f542b8 46,49-50,59,76,81,89-90,94,125,132,136,151,155,189,191,197,203,225,310,313
+packages/app/src/sidebar-nav/model.ts
+  s_9b7595786f13e9::t_d509870c657796 11
+packages/app/src/status-bar/editor-language.electron.tsx
+  s_4e32138f7577a9::t_5ec3e3b594e2f7 223-241
+packages/app/src/status-bar/index.tsx
+  s_4e32138f7577a9::t_e8a988e6252687 24-25,84-89,156-161,174-179
+packages/app/src/status-bar/item.tsx
+  s_9b7595786f13e9::t_7908d86f8d50a4 11,18,30,38-39,49-69,72
+packages/app/src/stores/panel-store/state.test.ts
+  s_83e445a3098934::t_38ed921a247022 23-24,26
+packages/app/src/workspace/file-open/index.ts
+  s_9b7595786f13e9::t_626921bf9ad5ab 8,32,37,47-50
+packages/server/src/server/language-services/session.ts
+  s_2de26a453a5302::t_238b7355964718 37-58,167-173,198,200,207,225-232,658-663,893
+plugins/search/client/model.ts
+  s_83e445a3098934::t_273ac31afc9040 52
+plugins/search/client/panel.tsx
+  s_2228cdfa0c1067::t_78fa76baa88e41 276-280
+plugins/source-control/client/controls.tsx
+  s_83e445a3098934::t_96c855f23cc723 420-421,427,562-564,601-608,644,679-686
+plugins/source-control/client/generated/editor-html.ts
+  s_9b7595786f13e9::t_03ca38d6444a84 2
+plugins/source-control/client/resource-list.tsx
+  s_4e32138f7577a9::t_7556830cb50fd7 5,188-197,218
+plugins/source-control/scripts/test-editor.mjs
+  s_9b7595786f13e9::t_a7bfbed190e7f0 38-43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3a6d5d1902ed5ff1e4a3cef0a94771efcd54e76f",
+  "prompts": {},
+  "sessions": {
+    "s_2228cdfa0c1067": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dcd83e921ffeNWH20NymJDDUUk",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Matthew Calcagno <matthewcal@ext.inditex.com>"
+    },
+    "s_2de26a453a5302": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dcda99aadffezLHF7npF8qnYVB",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Matthew Calcagno <matthewcal@ext.inditex.com>"
+    },
+    "s_4e32138f7577a9": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dcdd0099affeJWC88dr83RIVH3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Matthew Calcagno <matthewcal@ext.inditex.com>"
+    },
+    "s_83e445a3098934": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dcdf22e0cffepgHVhQmF8GWHIz",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Matthew Calcagno <matthewcal@ext.inditex.com>"
+    },
+    "s_9b7595786f13e9": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dcf66660dffe68Dbb86CDpj8eJ",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Matthew Calcagno <matthewcal@ext.inditex.com>"
+    }
+  }
+}
