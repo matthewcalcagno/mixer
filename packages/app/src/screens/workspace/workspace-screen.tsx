@@ -1,6 +1,5 @@
 import { useAutoRevealFile } from "@/screens/workspace/use-explorer-auto-reveal";
 import { useDesktopStartupBlocker } from "@/desktop/startup-readiness";
-import { isHiddenExplorerPath } from "@/file-explorer/visibility";
 import type { FileTabRevealActions } from "./workspace-tab-menu";
 import { useIsLocalDaemon } from "@/hooks/use-is-local-daemon";
 import { parentExplorerPath } from "@/utils/explorer-paths";
@@ -204,6 +203,7 @@ import {
 import { findAdjacentPane } from "@/utils/split-navigation";
 import { supportsDesktopPaneSplits, useIsCompactFormFactor } from "@/constants/layout";
 import { getIsElectron, isNative, isWeb } from "@/constants/platform";
+import { WorkspaceBottomPanelLayout } from "./workspace-bottom-panel";
 import { buildHostRootRoute, buildSettingsHostRoute } from "@/utils/host-routes";
 import { useWorkspaceTerminals } from "@/screens/workspace/terminals/use-workspace-terminals";
 import type { TerminalProfile } from "@mixer/protocol/messages";
@@ -296,8 +296,11 @@ function WorkspaceDocumentTitleEffect({
         ? t("workspace.tabs.loading")
         : resolvedLabel || t("workspace.tabs.fallback.workspace");
     document.title = title;
-    useDesktopWindowTitle.setState({ title: formatDesktopWindowTitle(title, workspaceName) });
-    return () => useDesktopWindowTitle.setState({ title: "Mixer" });
+    useDesktopWindowTitle.setState({
+      title: formatDesktopWindowTitle(title, workspaceName),
+      workspaceName,
+    });
+    return () => useDesktopWindowTitle.setState({ title: "Mixer", workspaceName: "" });
   }, [label, titleState, workspaceName, t]);
   return null;
 }
@@ -1962,10 +1965,6 @@ function WorkspaceScreenContent({
               workspaceKey: persistenceKey,
               view: "files",
             });
-            const panel = usePanelStore.getState();
-            if (isHiddenExplorerPath(relativePath) && !panel.explorerShowHiddenFiles) {
-              panel.toggleExplorerShowHiddenFiles();
-            }
             await revealDirectory(parentExplorerPath(relativePath));
             selectExplorerEntry(relativePath, { reveal: true });
           },
@@ -2756,8 +2755,9 @@ function WorkspaceScreenContent({
     document.title = "Workspace";
     useDesktopWindowTitle.setState({
       title: missingWorkspace ? "" : formatDesktopWindowTitle("", workspaceHeaderSubtitle),
+      workspaceName: missingWorkspace ? "" : workspaceHeaderSubtitle,
     });
-    return () => useDesktopWindowTitle.setState({ title: "Mixer" });
+    return () => useDesktopWindowTitle.setState({ title: "Mixer", workspaceName: "" });
   }, [activeTabDescriptor, isRouteFocused, workspaceHeaderSubtitle, workspaceRouteState.kind]);
   const buildPaneContentModel = useCallback(
     (input: {
@@ -3280,40 +3280,51 @@ function WorkspaceScreenContent({
       <SheetTabs onCloseTab={handleCloseTabById} />
     </View>
   ) : (
-    <View style={[styles.centerColumn, workspaceIslandStyles.frame]} testID="workspace-main-island">
-      {shouldRenderDesktopPaneFallback ? (
-        <NewTabLauncherProvider value={newTabLauncher}>
-          <WorkspaceDesktopTabsRow
-            paneId={focusedPaneIdOrUndefined}
-            isFocused={isRouteFocused}
-            tabs={desktopTabRowItems}
-            normalizedServerId={normalizedServerId}
-            normalizedWorkspaceId={normalizedWorkspaceId}
-            setHoveredCloseTabKey={setHoveredCloseTabKey}
-            onNavigateTab={navigateToTabId}
-            onCloseTab={handleCloseTabById}
-            onCopyResumeCommand={handleCopyResumeCommand}
-            onCopyAgentId={handleCopyAgentId}
-            onCopyTerminalId={handleCopyTerminalId}
-            onCopyFilePath={handleCopyFilePath}
-            fileRevealActions={fileRevealActions}
-            onReloadAgent={handleReloadAgent}
-            onRenameTab={handleRenameTab}
-            onCloseTabsToLeft={handleCloseTabsToLeft}
-            onCloseTabsToRight={handleCloseTabsToRight}
-            onCloseOtherTabs={handleCloseOtherTabs}
-            onCreateNewTab={handleCreateNewTab}
-            onReorderTabs={handleReorderTabsInFocusedPane}
-            focusModeEnabled={desktopFocusModeEnabled}
-            onExitFocusMode={toggleFocusMode}
-          />
-        </NewTabLauncherProvider>
-      ) : null}
+    <WorkspaceBottomPanelLayout
+      key={workspacePanelKey}
+      workspaceKey={workspacePanelKey}
+      client={client}
+      root={workspaceDirectory}
+      onOpenFile={handleOpenFileFromChat}
+    >
+      <View
+        style={[styles.centerColumn, workspaceIslandStyles.frame]}
+        testID="workspace-main-island"
+      >
+        {shouldRenderDesktopPaneFallback ? (
+          <NewTabLauncherProvider value={newTabLauncher}>
+            <WorkspaceDesktopTabsRow
+              paneId={focusedPaneIdOrUndefined}
+              isFocused={isRouteFocused}
+              tabs={desktopTabRowItems}
+              normalizedServerId={normalizedServerId}
+              normalizedWorkspaceId={normalizedWorkspaceId}
+              setHoveredCloseTabKey={setHoveredCloseTabKey}
+              onNavigateTab={navigateToTabId}
+              onCloseTab={handleCloseTabById}
+              onCopyResumeCommand={handleCopyResumeCommand}
+              onCopyAgentId={handleCopyAgentId}
+              onCopyTerminalId={handleCopyTerminalId}
+              onCopyFilePath={handleCopyFilePath}
+              fileRevealActions={fileRevealActions}
+              onReloadAgent={handleReloadAgent}
+              onRenameTab={handleRenameTab}
+              onCloseTabsToLeft={handleCloseTabsToLeft}
+              onCloseTabsToRight={handleCloseTabsToRight}
+              onCloseOtherTabs={handleCloseOtherTabs}
+              onCreateNewTab={handleCreateNewTab}
+              onReorderTabs={handleReorderTabsInFocusedPane}
+              focusModeEnabled={desktopFocusModeEnabled}
+              onExitFocusMode={toggleFocusMode}
+            />
+          </NewTabLauncherProvider>
+        ) : null}
 
-      <View style={styles.centerContent}>
-        <View style={styles.content}>{desktopContent}</View>
+        <View style={styles.centerContent}>
+          <View style={styles.content}>{desktopContent}</View>
+        </View>
       </View>
-    </View>
+    </WorkspaceBottomPanelLayout>
   );
   const [workspaceViewportWidth, setWorkspaceViewportWidth] = useState(0);
   const measureWorkspaceWidth = useCallback(

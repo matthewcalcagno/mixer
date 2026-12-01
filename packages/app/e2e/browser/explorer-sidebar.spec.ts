@@ -870,7 +870,7 @@ test.describe("Explorer sidebar", () => {
       await expect(search.getByTestId("search-status")).toHaveText("No results found.");
       await input.fill("limitNeedle");
       await expect(search.getByTestId("search-status")).toHaveText("1000+ results in 1 file");
-      await expect(search).toContainText("Showing the first 1,000 matches");
+      await expect(search).not.toContainText("Showing the first 1,000 matches");
       await expect
         .poll(() => search.locator('[data-testid^="search-hit-"]').count())
         .toBeGreaterThan(0);

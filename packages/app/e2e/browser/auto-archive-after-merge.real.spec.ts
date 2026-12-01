@@ -1,11 +1,6 @@
 import { existsSync } from "node:fs";
 import { expect, test, type Page } from "../support/fixtures";
-import { gotoAppShell } from "../support/helpers/app";
-import {
-  clickSessionRow,
-  expectSessionRowArchived,
-  openSessions,
-} from "../support/helpers/archive-tab";
+import { openAgentRoute } from "../support/helpers/mock-agent";
 import {
   cloneGithubRepoDefaultBranchOnly,
   createTempGithubRepo,
@@ -16,10 +11,7 @@ import {
 } from "../support/helpers/new-workspace";
 import { connectSeedClient } from "../support/helpers/seed-client";
 import { getServerId } from "../support/helpers/server-id";
-import {
-  waitForSidebarHydration,
-  waitForWorkspaceInSidebar,
-} from "../support/helpers/workspace-ui";
+import { waitForWorkspaceInSidebar } from "../support/helpers/workspace-ui";
 
 test.describe("Auto-archive after pull request merge", () => {
   test.describe.configure({ retries: 0, timeout: 180_000 });
@@ -31,7 +23,7 @@ test.describe("Auto-archive after pull request merge", () => {
 
     try {
       await scenario.autoArchive();
-      await openArchivedWorkspaceFromHistory(page, scenario.agentTitle);
+      await openAgentRoute(page, scenario);
       await restoreWorkspace(page, scenario.workspaceId);
 
       await scenario.refreshMergedPullRequest();
@@ -47,7 +39,7 @@ test.describe("Auto-archive after pull request merge", () => {
 });
 
 interface MergedPullRequestScenario {
-  agentTitle: string;
+  agentId: string;
   workspaceId: string;
   autoArchive(): Promise<void>;
   refreshMergedPullRequest(): Promise<void>;
@@ -115,7 +107,7 @@ async function createMergedPullRequestScenario(): Promise<MergedPullRequestScena
     );
 
     return {
-      agentTitle,
+      agentId: agent.id,
       workspaceId: workspace.id,
       autoArchive: async () => {
         await workspaceClient.patchDaemonConfig({ autoArchiveAfterMerge: true });
@@ -164,17 +156,6 @@ async function runScenarioCleanups(cleanups: Array<() => Promise<unknown>>): Pro
       .pop()?.()
       .catch(() => undefined);
   }
-}
-
-async function openArchivedWorkspaceFromHistory(page: Page, agentTitle: string): Promise<void> {
-  await gotoAppShell(page);
-  await waitForSidebarHydration(page);
-  await openSessions(page);
-  await expectSessionRowArchived(page, agentTitle);
-  await clickSessionRow(page, agentTitle);
-  await expect(page.getByText("Workspace archived", { exact: true })).toBeVisible({
-    timeout: 30_000,
-  });
 }
 
 async function restoreWorkspace(page: Page, workspaceId: string): Promise<void> {

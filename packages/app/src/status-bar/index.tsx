@@ -21,7 +21,8 @@ import { StatusBarMenu } from "./menu";
 import { StatusBarActions } from "./actions";
 import { uniqueStatusChoices, updateHiddenStatusItems, type StatusMenuAction } from "./model";
 import { useActiveEditorStatus } from "./active-editor";
-import { EditorLanguageStatus } from "./editor-language";
+import { EditorIndentationStatus, EditorLanguageStatus } from "./editor-language";
+import { ProblemsStatus } from "./problems";
 
 interface WorkspaceStatusBarProps {
   serverId: string;
@@ -79,6 +80,12 @@ function StatusBar({
         id: "builtin:git-branch",
         label: t("statusBar.branch"),
         checked: !hidden.has("builtin:git-branch"),
+      });
+    if (editor?.indentation)
+      pluginChoices.push({
+        id: "builtin:indentation",
+        label: "Indentation",
+        checked: !hidden.has("builtin:indentation"),
       });
     if (editor)
       pluginChoices.push({
@@ -146,6 +153,12 @@ function StatusBar({
               renderTrigger={renderBranchTrigger}
             />
           )}
+          <ProblemsStatus
+            serverId={serverId}
+            workspaceId={workspaceId}
+            root={workspaceDirectory}
+            color={theme.colors.foregroundMuted}
+          />
           {visible
             .filter((entry) => entry.alignment === "left" && entry.priority <= 1000)
             .map((entry) => (
@@ -158,6 +171,12 @@ function StatusBar({
             .map((entry) => (
               <PluginStatusItem key={entry.key} entry={entry} environment={environment} />
             ))}
+          {editor?.indentation && !hidden.has("builtin:indentation") && (
+            <EditorIndentationStatus
+              key={`indentation:${editor.key}:${editor.filename}`}
+              entry={editor}
+            />
+          )}
           {editor && !hidden.has("builtin:language-mode") && (
             <EditorLanguageStatus key={`${editor.key}:${editor.filename}`} entry={editor} />
           )}

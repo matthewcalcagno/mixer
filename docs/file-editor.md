@@ -22,9 +22,11 @@ Revision numbers prevent delayed host updates from replacing newer
 keystrokes. The HTML preview uses a separate, untrusted-content sandbox.
 
 The desktop editor bundles Error Lens. It reads Monaco markers, so diagnostics from
-local workers and language server plugins use the same inline presentation. Each line
-shows its highest severity message and a count of additional diagnostics. The editor
-keeps its normal squiggles and diagnostic hovers for the full details.
+local workers and language server plugins use the same inline presentation. Like the
+[VS Code Error Lens extension](https://github.com/usernamehw/vscode-error-lens),
+it shows the highest-severity message per line and limits inline messages to the
+viewport in files with more than 1,000 affected lines. The editor and Working Tree
+diff keep Monaco's diagnostic hover and squiggles for the full details.
 
 ## Editor preferences
 
@@ -54,7 +56,10 @@ and [model configuration](https://github.com/microsoft/vscode/blob/main/src/vs/e
 Rainbow brackets and bracket pair guides use Monaco's native coloring, without
 decorations layered over source text.
 
-The desktop status bar follows the focused source editor. Its language picker uses
+The desktop status bar follows the focused source editor. The indentation picker
+changes the open Monaco model; choosing spaces, tabs, or a display width leaves the
+file text alone. Conversion and whitespace trimming are edits and use the same
+undo and autosave as typing. The language picker uses
 the registered grammar catalog and changes shared-document metadata, not file bytes
 or the editor model. A manual mode wins over file associations; Auto Detect restores
 filename and shebang detection. Associations are client preferences and never write
@@ -180,6 +185,9 @@ resolve project configuration, imports, and dependencies against that workspace,
 including unsaved documents from its other editor tabs. Opening an editor does not
 install packages or choose an executable from the repository. Language services
 require `workspace.write`, because they launch host processes.
+The bundled TypeScript version determines compiler defaults, even for checked
+JavaScript. TypeScript 6 enables strict checking by default; an explicit
+`strict` or `noImplicitAny` option in the project's config still takes precedence.
 TypeScript's project process uses a 3 GiB heap ceiling, matching VS Code's default.
 The language-server wrapper remains capped at 512 MiB. Do not apply that smaller
 cap to the project process: dependency-heavy projects can exhaust it during the
@@ -202,6 +210,13 @@ document versions travel with requests, so a delayed result cannot apply an edit
 to a newer buffer.
 Shared buffers use incremental changes when the server negotiates incremental
 synchronization; full synchronization remains available for servers that require it.
+Monaco sends UTF-16 edit ranges to the shared buffer and receives a version-only
+acknowledgment. Apply each batch against its recorded base; after a conflict,
+recover the draft from Monaco rather than applying offsets to a different buffer.
+Background synchronization batches nearby keystrokes. Language requests flush the
+latest buffer first. Keep the last published diagnostics visible while the server
+checks a newer version; clearing markers on each edit causes flicker and forces
+the editor and Problems panel to redraw before there is a new result.
 The editor uses static capabilities for type/implementation navigation, semantic
 tokens, inlay hints, and folding. It does not acknowledge unsupported dynamic
 registrations. File watches, configuration changes, and pull diagnostics support

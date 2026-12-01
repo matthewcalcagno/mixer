@@ -15,6 +15,7 @@ import {
 import { Text, View } from "react-native";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { useTranslation } from "react-i18next";
+import { useSyncExternalStoreWithSelector } from "use-sync-external-store/shim/with-selector";
 import { Button } from "@/components/ui/button";
 import { useAppSettings } from "@/hooks/use-settings";
 import { confirmDialog } from "@/utils/confirm-dialog";
@@ -22,6 +23,7 @@ import { formatFileSize } from "@/utils/format-file-size";
 import type { Theme } from "@/styles/theme";
 import { FilePanelLoading } from "../loading";
 import type { FileConflictAlertState } from "./conflict-alert";
+import { hasMonacoEditor } from "./editor/capabilities";
 import {
   getFileConflictCallout,
   type FileEditorModel,
@@ -32,6 +34,7 @@ import { FileEditorView } from "./editor/view";
 import { selectSourcePresentation } from "./readonly/presentation";
 import { FileSourceView } from "./readonly/view";
 import { TextFileToolbar, type TextFileView } from "./toolbar";
+import { useFilePreviewControls } from "./preview-toggle";
 // Source editors and native source rendering consume appearance as props. Subscribe at the
 // rendering leaf so theme updates reconfigure it without replacing the editor/model.
 const sourceAppearance = (theme: Theme) => ({
@@ -62,6 +65,7 @@ export interface TextFilePreviewProps {
 type TextFilePanelProps = PluginFilePanelProps & {
   /** The panel's Preview; with one, the toolbar switches between Preview and Source. */
   preview?: ComponentType<TextFilePreviewProps>;
+  previewInTabBar?: boolean;
 };
 /**
  * What the Markdown, HTML and Source panels share: a toolbar over the file's Source view and, when
@@ -109,6 +113,7 @@ function ReadonlyTextFile({
   workspaceId,
   host,
   preview: Preview,
+  previewInTabBar,
   presentation,
 }: TextFilePanelProps & {
   presentation: "highlighted" | "plain";
@@ -116,6 +121,13 @@ function ReadonlyTextFile({
   const text = useFileText(file);
   const { t } = useTranslation();
   const [view, setView] = useTextFileView(params, revision);
+  const previewControls = useFilePreviewControls(
+    Preview !== undefined,
+    previewInTabBar,
+    text.status === "ready",
+    view,
+    setView,
+  );
   const sourceLocation = useMemo(
     () => ({ path: params.path, lineStart: params.lineStart, lineEnd: params.lineEnd }),
     [params.lineEnd, params.lineStart, params.path],
@@ -131,10 +143,7 @@ function ReadonlyTextFile({
   const showPreview = Preview !== undefined && view === "preview";
   return (
     <View style={styles.container}>
-      <TextFileToolbar
-        view={Preview ? view : undefined}
-        onViewChange={Preview ? setView : undefined}
-      />
+      <TextFileToolbar {...previewControls} />
       {showPreview ? (
         <Preview text={text.text} params={params} workspaceId={workspaceId} host={host} />
       ) : (
@@ -149,6 +158,27 @@ function ReadonlyTextFile({
     </View>
   );
 }
+type EditorPanelStatus = Pick<
+  FileEditorSnapshot,
+  "status" | "modified" | "conflict" | "error" | "recovered" | "recoveryError"
+>;
+
+function selectEditorPanelStatus(snapshot: FileEditorSnapshot): EditorPanelStatus {
+  const { status, modified, conflict, error, recovered, recoveryError } = snapshot;
+  return { status, modified, conflict, error, recovered, recoveryError };
+}
+
+function sameEditorPanelStatus(a: EditorPanelStatus, b: EditorPanelStatus): boolean {
+  return (
+    a.status === b.status &&
+    a.modified === b.modified &&
+    a.conflict === b.conflict &&
+    a.error === b.error &&
+    a.recovered === b.recovered &&
+    a.recoveryError === b.recoveryError
+  );
+}
+
 function EditableTextFile({
   file,
   tab,
@@ -157,6 +187,7 @@ function EditableTextFile({
   workspaceId,
   host,
   preview: Preview,
+  previewInTabBar,
 }: TextFilePanelProps) {
   const { settings } = useAppSettings();
   const { t } = useTranslation();
@@ -166,7 +197,20 @@ function EditableTextFile({
   const [vimMode, setVimMode] = useState<string | null>(settings.vimKeybindings ? "NORMAL" : null);
   const [sourceMounted, setSourceMounted] = useState(Preview === undefined || view === "source");
   if (view === "source" && !sourceMounted) setSourceMounted(true);
-  const snapshot = useSyncExternalStore(model.subscribe, model.getSnapshot, model.getSnapshot);
+  const snapshot = useSyncExternalStoreWithSelector(
+    model.subscribe,
+    model.getSnapshot,
+    model.getSnapshot,
+    selectEditorPanelStatus,
+    sameEditorPanelStatus,
+  );
+  const previewControls = useFilePreviewControls(
+    Preview !== undefined,
+    previewInTabBar,
+    !["loading", "failed"].includes(snapshot.status),
+    view,
+    setView,
+  );
   useEffect(() => {
     tab.setModified(snapshot.modified);
   }, [snapshot.modified, tab]);
@@ -188,10 +232,17 @@ function EditableTextFile({
   const handleOverwrite = useCallback(() => void model.overwrite(), [model]);
   const handleRetry = useCallback(() => void model.reload(), [model]);
   const editorLocation = useMemo(
-    () => ({ path: params.path, lineStart: params.lineStart, lineEnd: params.lineEnd }),
-    [params.lineEnd, params.lineStart, params.path],
+    () => ({
+      path: params.path,
+      lineStart: params.lineStart,
+      columnStart: params.columnStart,
+      lineEnd: params.lineEnd,
+    }),
+    [params.columnStart, params.lineEnd, params.lineStart, params.path],
   );
-  if (snapshot.status === "loading") return <FilePanelLoading />;
+  const loading = snapshot.status === "loading";
+  const showPreview = Preview !== undefined && view === "preview";
+  if (loading && (!hasMonacoEditor || showPreview || !sourceMounted)) return <FilePanelLoading />;
   if (snapshot.status === "failed") {
     return (
       <View style={styles.centerState}>
@@ -213,19 +264,27 @@ function EditableTextFile({
       onOverwrite: handleOverwrite,
     };
   }
-  const showPreview = Preview !== undefined && view === "preview";
   return (
     <View style={styles.container}>
-      <EditorRecoveryNotice model={model} snapshot={snapshot} onReload={handleReload} />
-      <TextFileToolbar
-        view={Preview ? view : undefined}
-        onViewChange={Preview ? setView : undefined}
-        editorStatus={snapshot.status}
-        vimMode={showPreview ? null : vimMode}
-        conflict={conflict}
-      />
+      {loading ? null : (
+        <>
+          <EditorRecoveryNotice model={model} snapshot={snapshot} onReload={handleReload} />
+          <TextFileToolbar
+            {...previewControls}
+            editorStatus={snapshot.status}
+            vimMode={showPreview ? null : vimMode}
+            conflict={conflict}
+          />
+        </>
+      )}
       {showPreview ? (
-        <Preview text={snapshot.content} params={params} workspaceId={workspaceId} host={host} />
+        <LiveTextPreview
+          Preview={Preview}
+          model={model}
+          params={params}
+          workspaceId={workspaceId}
+          host={host}
+        />
       ) : null}
       {sourceMounted ? (
         <View style={showPreview ? styles.hiddenEditor : styles.editor}>
@@ -243,13 +302,28 @@ function EditableTextFile({
     </View>
   );
 }
+function LiveTextPreview({
+  Preview,
+  model,
+  ...props
+}: {
+  Preview: NonNullable<TextFilePanelProps["preview"]>;
+  model: FileEditorModel;
+} & Pick<TextFilePanelProps, "params" | "workspaceId" | "host">) {
+  const content = useSyncExternalStore(
+    model.subscribe,
+    model.getSnapshot,
+    model.getSnapshot,
+  ).content;
+  return <Preview {...props} text={content} />;
+}
 function EditorRecoveryNotice({
   model,
   snapshot,
   onReload,
 }: {
   model: FileEditorModel;
-  snapshot: FileEditorSnapshot;
+  snapshot: EditorPanelStatus;
   onReload(): void;
 }) {
   const save = useCallback(() => void model.save(), [model]);

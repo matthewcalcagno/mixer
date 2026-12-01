@@ -11,16 +11,6 @@ export async function restoreArchivedWorkspace(page: Page): Promise<void> {
   });
 }
 
-export async function restoreWorkspaceFromHistory(
-  page: Page,
-  serverId: string,
-  agentId: string,
-): Promise<void> {
-  // History rows have no unique accessible name; their stable ID identifies the session.
-  await page.getByTestId(`agent-row-${serverId}-${agentId}`).click();
-  await restoreArchivedWorkspace(page);
-}
-
 export async function expectCommittedFile(page: Page, filename: string): Promise<void> {
   await openChangesPanel(page);
   await expect(page.getByText(filename, { exact: true }).filter({ visible: true })).toBeVisible({

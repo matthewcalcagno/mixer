@@ -102,6 +102,13 @@ export function FileEditorView(props: FileEditorViewProps) {
       {
         filename: props.filename,
         selectLanguage: (selected) => document.store.setLanguageMode(document, selected),
+        openIndentationPicker: () => {
+          if (current.current.document === document)
+            frame.current?.contentWindow?.postMessage(
+              { type: "open-indentation-picker" },
+              window.location.origin,
+            );
+        },
         focus: () => {
           if (current.current.document === document)
             frame.current?.contentWindow?.postMessage({ type: "focus" }, window.location.origin);
@@ -186,6 +193,7 @@ export function FileEditorView(props: FileEditorViewProps) {
       lineSeparator: snapshot.lineSeparator,
       revision: revision.current,
       bufferVersion: snapshot.version,
+      incrementalBufferChanges: true,
       theme: values.theme,
       vimEnabled: values.vimEnabled,
       preferences: preferences.current,
@@ -200,7 +208,11 @@ export function FileEditorView(props: FileEditorViewProps) {
       initialLocation:
         values.location.lineStart &&
         viewSession.shouldReveal(values.navigationRevision, viewState.current !== null)
-          ? { lineStart: values.location.lineStart, lineEnd: values.location.lineEnd }
+          ? {
+              lineStart: values.location.lineStart,
+              columnStart: values.location.columnStart,
+              lineEnd: values.location.lineEnd,
+            }
           : undefined,
     };
   }, [viewSession]);
@@ -274,6 +286,9 @@ export function FileEditorView(props: FileEditorViewProps) {
   useEffect(() => {
     const languageBridges = new Map<string, () => void>();
     const actor = crypto.randomUUID();
+    let acceptingEdit = false;
+    let rejectedEdit = false;
+    let lastContentVersion = props.model.getSnapshot().version;
     let historyQueue = Promise.resolve();
     let closed = false;
     const restoring = viewSession
@@ -292,11 +307,12 @@ export function FileEditorView(props: FileEditorViewProps) {
     booted.current = false;
     editorReady.current = false;
     pendingNavigation.current = null;
-    const timer = window.setTimeout(() => {
+    function onStartupTimeout() {
       setError("The source editor did not finish loading. Retry to load its local assets.");
       releaseStartup();
       current.current.onReady();
-    }, 30000);
+    }
+    let timer = window.setTimeout(onStartupTimeout, 30000);
     function ready() {
       window.clearTimeout(timer);
       setError(null);
@@ -336,6 +352,7 @@ export function FileEditorView(props: FileEditorViewProps) {
           channelId: message.channelId,
           restart: message.restart,
           documents: current.current.document.store,
+          documentPath: current.current.document.path,
           onReview: (input) => reviewRef.current(input),
           onError: setLanguageError,
           onReady: () => setLanguageError(null),
@@ -410,7 +427,7 @@ export function FileEditorView(props: FileEditorViewProps) {
           if (message.filename !== current.current.filename) return true;
           languageState.current = {
             filename: message.filename,
-            value: { id: message.id, modes: message.modes },
+            value: { id: message.id, modes: message.modes, indentation: message.indentation },
           };
           statusRegistration.current?.publish(languageState.current.value);
           current.current.document.store.setDetectedLanguage(current.current.document, message.id);
@@ -422,6 +439,57 @@ export function FileEditorView(props: FileEditorViewProps) {
         case "git-copy":
         case "git-open":
           gitAction(message);
+          return true;
+        case "request-buffer-snapshot": {
+          if (!rejectedEdit) {
+            const { content, version, lineSeparator } = current.current.model.getSnapshot();
+            send({
+              type: "content",
+              content,
+              revision: revision.current,
+              bufferVersion: version,
+              lineSeparator,
+            });
+          }
+          return true;
+        }
+        case "change":
+        case "buffer-edits": {
+          const values = current.current;
+          revision.current = Math.max(revision.current, message.revision);
+          let accepted: boolean;
+          acceptingEdit = true;
+          try {
+            accepted = values.document.store.editFromView({
+              document: values.document,
+              change:
+                message.type === "buffer-edits"
+                  ? { kind: "edits", edits: message.edits }
+                  : { kind: "snapshot", content: message.content },
+              baseVersion: message.baseVersion,
+              actor,
+              revision: message.revision,
+            });
+          } finally {
+            acceptingEdit = false;
+          }
+          if (accepted) {
+            send({
+              type: "acknowledge-change",
+              revision: message.revision,
+              bufferVersion: values.model.getSnapshot().version,
+            });
+          } else {
+            rejectedEdit = true;
+            setError(
+              "This view changed from an older buffer version. Your draft is preserved below. Copy it before retrying the editor.",
+            );
+            send({ type: "recover-draft" });
+          }
+          return true;
+        }
+        case "rejected-draft":
+          if (rejectedEdit) setRejectedDraft(message.content);
           return true;
         default:
           return false;
@@ -454,16 +522,21 @@ export function FileEditorView(props: FileEditorViewProps) {
           break;
         }
         case "booted": {
-          void restoring.then(() => {
-            if (closed) return;
-            booted.current = true;
-            pendingNavigation.current = current.current.navigationRevision;
-            send({
-              type: "configure",
-              configuration: configuration(),
-            });
-            return undefined;
-          });
+          window.clearTimeout(timer);
+          void props.document.ready().then(
+            async () => {
+              if (closed) return undefined;
+              timer = window.setTimeout(onStartupTimeout, 30000);
+              await restoring;
+              if (closed) return undefined;
+              booted.current = true;
+              pendingNavigation.current = current.current.navigationRevision;
+              send({ type: "configure", configuration: configuration() });
+              return undefined;
+            },
+            // The file panel renders document read failures and owns Retry.
+            () => undefined,
+          );
           break;
         }
         case "ready":
@@ -475,23 +548,6 @@ export function FileEditorView(props: FileEditorViewProps) {
           break;
         case "view-state-error":
           setViewStateError(message.message);
-          break;
-        case "change":
-          revision.current = message.revision;
-          if (
-            !values.document.store.editFromView({
-              document: values.document,
-              content: message.content,
-              baseVersion: message.baseVersion,
-              actor,
-              revision: message.revision,
-            })
-          ) {
-            setError(
-              "This view changed from an older buffer version. Your draft is preserved below. Copy it before retrying the editor.",
-            );
-            setRejectedDraft(message.content);
-          }
           break;
         case "history":
           historyQueue = historyQueue
@@ -520,9 +576,20 @@ export function FileEditorView(props: FileEditorViewProps) {
     }
     window.addEventListener("message", receive);
     // The model remains the sole owner of autosave and conflict reconciliation.
-    const unsubscribe = props.model.subscribe(() => {
-      if (!booted.current) return;
+    const unsubscribe = props.model.subscribe((edits) => {
       const snapshot = props.model.getSnapshot();
+      if (snapshot.version === lastContentVersion) return;
+      lastContentVersion = snapshot.version;
+      if (!booted.current || acceptingEdit || rejectedEdit) return;
+      if (edits) {
+        send({
+          type: "apply-buffer-edits",
+          edits,
+          revision: revision.current,
+          bufferVersion: snapshot.version,
+        });
+        return;
+      }
       send({
         type: "content",
         content: snapshot.content,
@@ -575,12 +642,19 @@ export function FileEditorView(props: FileEditorViewProps) {
       send({
         type: "reveal",
         lineStart: props.location.lineStart,
+        columnStart: props.location.columnStart,
         lineEnd: props.location.lineEnd,
       });
       if (editorReady.current) viewSession.navigated(props.navigationRevision);
       else pendingNavigation.current = props.navigationRevision;
     }
-  }, [props.location.lineStart, props.location.lineEnd, props.navigationRevision, viewSession]);
+  }, [
+    props.location.lineStart,
+    props.location.columnStart,
+    props.location.lineEnd,
+    props.navigationRevision,
+    viewSession,
+  ]);
   return (
     <div style={FRAME_STYLE} data-testid="file-source-editor">
       {dialog}

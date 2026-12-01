@@ -29,7 +29,7 @@ import { StyleSheet, useUnistyles, withUnistyles } from "react-native-unistyles"
 import { useIsCompactFormFactor } from "@/constants/layout";
 import { isWeb } from "@/constants/platform";
 import * as Clipboard from "expo-clipboard";
-import { Eye, EyeOff, FilePlus, FolderPlus, RotateCw } from "lucide-react-native";
+import { FilePlus, FolderPlus, RotateCw } from "lucide-react-native";
 import { MaterialFileIcon, MaterialFolderIcon } from "@/components/material-file-icon";
 import {
   TreeChevron,
@@ -65,7 +65,6 @@ import { useIsLocalDaemon } from "@/hooks/use-is-local-daemon";
 import { buildWorkspaceExplorerStateKey } from "@/hooks/use-file-explorer-actions";
 import { usePanelStore, type ExpandedPathsUpdate } from "@/stores/panel-store";
 import { buildAbsoluteExplorerPath } from "@/utils/explorer-paths";
-import { isHiddenExplorerPath } from "@/file-explorer/visibility";
 import {
   fileExplorerRevealOffset,
   fileExplorerRowMetrics,
@@ -77,7 +76,6 @@ import {
   flattenExplorerTree,
   restoreExpandedDirectories,
   setExpandedDirectoryPath,
-  showHiddenFilesAndRestoreExpandedDirectories,
   type ExplorerTreeRow,
 } from "@/file-explorer/tree";
 import { useWorkspaceFileDragSource } from "@/attachments/use-workspace-file-drag-source";
@@ -604,10 +602,6 @@ export function FileExplorerPane({
     workspaceId,
     workspaceRoot: normalizedWorkspaceRoot,
   });
-  const showHiddenFiles = usePanelStore((state) => state.explorerShowHiddenFiles);
-  const toggleExplorerShowHiddenFiles = usePanelStore(
-    (state) => state.toggleExplorerShowHiddenFiles,
-  );
   const expandedPathsArray = usePanelStore((state) =>
     workspaceStateKey ? state.expandedPathsByWorkspace[workspaceStateKey] : undefined,
   );
@@ -639,16 +633,9 @@ export function FileExplorerPane({
       hasInitializedRef,
       workspaceStateKey,
       persistedExpandedPaths: expandedPaths,
-      showHiddenFiles,
       requestDirectoryListing,
     });
-  }, [
-    expandedPaths,
-    hasWorkspaceScope,
-    requestDirectoryListing,
-    showHiddenFiles,
-    workspaceStateKey,
-  ]);
+  }, [expandedPaths, hasWorkspaceScope, requestDirectoryListing, workspaceStateKey]);
   const handleToggleDirectory = useCallback(
     (entry: ExplorerEntry) =>
       toggleDirectory({
@@ -923,30 +910,6 @@ export function FileExplorerPane({
     },
     [deleteEntry, selectExplorerEntry, selectedEntryPath, t, toast],
   );
-  const handleToggleHiddenFiles = useCallback(() => {
-    const willShow = !usePanelStore.getState().explorerShowHiddenFiles;
-    if (!willShow) {
-      toggleExplorerShowHiddenFiles();
-      return;
-    }
-    const rootDirectory = directories.get(".");
-    if (!rootDirectory || !workspaceStateKey) {
-      toggleExplorerShowHiddenFiles();
-      return;
-    }
-    void showHiddenFilesAndRestoreExpandedDirectories({
-      rootDirectory,
-      persistedExpandedPaths: expandedPaths,
-      showHiddenFiles: toggleExplorerShowHiddenFiles,
-      requestDirectoryListing: (path) => requestDirectoryListing(path, { preferCache: true }),
-    });
-  }, [
-    directories,
-    expandedPaths,
-    requestDirectoryListing,
-    toggleExplorerShowHiddenFiles,
-    workspaceStateKey,
-  ]);
   const refreshExplorer = useCallback(
     () =>
       refreshExplorerDirectories({
@@ -965,8 +928,8 @@ export function FileExplorerPane({
     void refetchExplorer();
   }, [refetchExplorer]);
   const treeRows = useMemo(
-    () => flattenExplorerTree({ directories, expandedPaths, sortOption: "name", showHiddenFiles }),
-    [directories, expandedPaths, showHiddenFiles],
+    () => flattenExplorerTree({ directories, expandedPaths, sortOption: "name" }),
+    [directories, expandedPaths],
   );
   const listRows = useMemo<ExplorerListRow[]>(() => {
     const rows: ExplorerListRow[] = treeRows.map((row) =>
@@ -1106,7 +1069,6 @@ export function FileExplorerPane({
       return restoreExpandedDirectories({
         rootDirectory: directory,
         persistedExpandedPaths: new Set(panel.expandedPathsByWorkspace[workspaceStateKey]),
-        showHiddenFiles: panel.explorerShowHiddenFiles,
         requestDirectoryListing: (path) => requestDirectoryListing(path, { preferCache: true }),
       });
     });
@@ -1194,7 +1156,6 @@ export function FileExplorerPane({
         treeListRef={treeListRef}
         scrollbar={scrollbar}
         renderTreeRow={renderTreeRow}
-        handleToggleHiddenFiles={handleToggleHiddenFiles}
         handleRefresh={handleRefresh}
         handleBackFromError={handleBackFromError}
         handleRetry={handleRetry}
@@ -1268,7 +1229,6 @@ interface FileExplorerPaneContentProps {
     info: Pick<ListRenderItemInfo<ExplorerListRow>, "item" | "index">,
     sticky?: boolean,
   ) => ReactElement;
-  handleToggleHiddenFiles: () => void;
   handleRefresh: () => void;
   handleBackFromError: () => void;
   handleRetry: () => void;
@@ -1289,12 +1249,10 @@ function FileExplorerPaneContent(props: FileExplorerPaneContentProps) {
     treeListRef,
     scrollbar,
     renderTreeRow,
-    handleToggleHiddenFiles,
     handleRefresh,
     handleBackFromError,
     handleRetry,
   } = props;
-  const showHiddenFiles = usePanelStore((state) => state.explorerShowHiddenFiles);
   const [viewportHeight, setViewportHeight] = useState(0);
   const { onScroll: onScrollbarScroll, onLayout: onScrollbarLayout } = scrollbar;
   const metrics = fileExplorerRowMetrics(theme.fontSize.chrome);
@@ -1363,12 +1321,7 @@ function FileExplorerPaneContent(props: FileExplorerPaneContentProps) {
     },
     [treeListRef, viewportHeight],
   );
-  const hiddenFilesToggleAccessibilityLabel = showHiddenFiles
-    ? t("workspace.fileExplorer.actions.hideHiddenFiles")
-    : t("workspace.fileExplorer.actions.showHiddenFiles");
-  const emptyLabel = showHiddenFiles
-    ? t("workspace.fileExplorer.empty.noFiles")
-    : t("workspace.fileExplorer.empty.noVisibleFiles");
+  const emptyLabel = t("workspace.fileExplorer.empty.noFiles");
   if (error && !hasRoot) {
     return (
       <View style={styles.centerState}>
@@ -1436,26 +1389,6 @@ function FileExplorerPaneContent(props: FileExplorerPaneContentProps) {
             </ToolbarButton>
           </>
         ) : null}
-        <ToolbarButton
-          label={hiddenFilesToggleAccessibilityLabel}
-          selected={!showHiddenFiles}
-          compact={isCompact}
-          hitSlop={8}
-          testID="files-hidden-toggle"
-          onPress={handleToggleHiddenFiles}
-        >
-          {showHiddenFiles ? (
-            <Eye
-              size={paneContentToolbarIconSize(isCompact)}
-              color={theme.colors.foregroundExtraMuted}
-            />
-          ) : (
-            <EyeOff
-              size={paneContentToolbarIconSize(isCompact)}
-              color={theme.colors.foregroundExtraMuted}
-            />
-          )}
-        </ToolbarButton>
         <ToolbarButton
           label={
             isRefreshFetching
@@ -1616,7 +1549,6 @@ function toggleDirectory({
       return restoreExpandedDirectories({
         rootDirectory: directory,
         persistedExpandedPaths: currentPaths,
-        showHiddenFiles: panel.explorerShowHiddenFiles,
         requestDirectoryListing: (path) => requestDirectoryListing(path, { preferCache: true }),
       });
     });
@@ -1726,14 +1658,12 @@ async function initializeExplorer({
   hasInitializedRef,
   workspaceStateKey,
   persistedExpandedPaths,
-  showHiddenFiles,
   requestDirectoryListing,
 }: {
   hasWorkspaceScope: boolean;
   hasInitializedRef: RefObject<boolean>;
   workspaceStateKey: string | null;
   persistedExpandedPaths: ReadonlySet<string>;
-  showHiddenFiles: boolean;
   requestDirectoryListing: RequestDirectoryListing;
 }): Promise<void> {
   if (!hasWorkspaceScope || hasInitializedRef.current) {
@@ -1751,7 +1681,6 @@ async function initializeExplorer({
   await restoreExpandedDirectories({
     rootDirectory,
     persistedExpandedPaths,
-    showHiddenFiles,
     requestDirectoryListing: (path) => requestDirectoryListing(path, { preferCache: true }),
   });
 }
@@ -1767,10 +1696,7 @@ async function refreshExplorerDirectories({
   if (!hasWorkspaceScope) {
     return null;
   }
-  const showHiddenFiles = usePanelStore.getState().explorerShowHiddenFiles;
-  const directoryPaths = Array.from(expandedPaths).filter(
-    (path) => showHiddenFiles || !isHiddenExplorerPath(path),
-  );
+  const directoryPaths = Array.from(expandedPaths);
   if (!directoryPaths.includes(".")) {
     directoryPaths.unshift(".");
   }

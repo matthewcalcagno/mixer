@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-export const useDesktopWindowTitle = create(() => ({ title: "Mixer" }));
+export const useDesktopWindowTitle = create(() => ({ title: "Mixer", workspaceName: "" }));
 
 export function formatDesktopWindowTitle(label: string, workspace: string): string {
   const title = label.trim();

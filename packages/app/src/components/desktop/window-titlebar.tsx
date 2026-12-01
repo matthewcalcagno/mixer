@@ -1,7 +1,7 @@
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { useCallback, useMemo } from "react";
 import { router, usePathname } from "expo-router";
-import { Settings } from "lucide-react-native";
+import { Search, Settings } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { useIsCompactFormFactor } from "@/constants/layout";
@@ -9,6 +9,7 @@ import { getIsElectron } from "@/constants/platform";
 import { useDesktopWindowTitle } from "@/desktop/window-title";
 import { TitlebarDragRegion } from "./titlebar-drag-region";
 import { ToolbarButton } from "@/components/ui/pane-content-toolbar";
+import { Button } from "@/components/ui/button";
 import {
   buildSettingsRoute,
   parseHostWorkspaceRouteFromPathname,
@@ -20,6 +21,7 @@ import { getDesktopWindowControlsWidth } from "@/desktop/window-chrome-presentat
 import { smallIconButtonChromeFrameSize } from "@/components/ui/icon-button-chrome";
 import { ICON_SIZE, SPACING } from "@/styles/theme";
 import { ApplicationHelpMenu } from "@/components/sidebar/sidebar-help-menu";
+import { useKeyboardShortcutsStore } from "@/stores/keyboard-shortcuts-store";
 
 const SettingsIcon = withUnistyles(Settings, (theme) => ({ color: theme.colors.foregroundMuted }));
 
@@ -28,13 +30,19 @@ export function useHasDesktopTitlebar(): boolean {
   return !isCompact && getIsElectron();
 }
 
-export function DesktopWindowTitlebar({ visible }: { visible: boolean }) {
+export function useProjectTitlebarLabel(): string {
   const pathname = usePathname();
-  const title = useDesktopWindowTitle((state) => state.title);
+  const label = useDesktopWindowTitle((state) => state.workspaceName || state.title);
   const isProjectPage =
     parseHostWorkspaceRouteFromPathname(pathname) !== null ||
     parseHostAgentRouteFromPathname(pathname) !== null;
-  const showTitle = title.length > 0 && isProjectPage;
+  return isProjectPage ? label : "";
+}
+
+export function DesktopWindowTitlebar({ visible }: { visible: boolean }) {
+  const title = useProjectTitlebarLabel();
+  const setCommandCenterOpen = useKeyboardShortcutsStore((state) => state.setCommandCenterOpen);
+  const openSearch = useCallback(() => setCommandCenterOpen(true), [setCommandCenterOpen]);
   const { t } = useTranslation();
   const shortcut = useShortcutKeys("toggle-settings");
   const controls = useCustomDesktopWindowControls();
@@ -52,13 +60,26 @@ export function DesktopWindowTitlebar({ visible }: { visible: boolean }) {
   const openSettings = useCallback(() => router.push(buildSettingsRoute()), []);
   if (!visible) return <ApplicationHelpMenu />;
   return (
-    <View style={styles.bar} testID="desktop-window-titlebar">
+    <View
+      style={[styles.bar, title.length > 0 && styles.barWithSearch]}
+      testID="desktop-window-titlebar"
+    >
       <TitlebarDragRegion />
-      {showTitle && (
-        <View pointerEvents="none" style={styles.titleFrame}>
-          <Text numberOfLines={1} style={styles.title} testID="desktop-window-title">
+      {title.length > 0 && (
+        <View pointerEvents="box-none" style={styles.titleFrame}>
+          <Button
+            variant="ghost"
+            size="xs"
+            accessibilityLabel={`${t("sidebar.sections.search")} ${title}`}
+            leftIcon={Search}
+            onPress={openSearch}
+            style={styles.search}
+            textStyle={styles.title}
+            numberOfLines={1}
+            testID="desktop-window-title"
+          >
             {title}
-          </Text>
+          </Button>
         </View>
       )}
       <View style={actionStyle} testID="desktop-window-settings">
@@ -93,10 +114,26 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
     justifyContent: "center",
   },
+  barWithSearch: {
+    height: theme.spacing[7] + theme.spacing[2],
+  },
   title: {
-    maxWidth: "100%",
+    flexShrink: 1,
     fontSize: theme.fontSize.sm,
-    color: theme.colors.foreground,
+    color: theme.colors.foregroundMuted,
+  },
+  search: {
+    width: "100%",
+    maxWidth: 560,
+    height: 24,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: theme.spacing[2],
+    paddingHorizontal: theme.spacing[3],
+    borderRadius: theme.borderRadius.md,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
   },
   actions: {
     position: "absolute",

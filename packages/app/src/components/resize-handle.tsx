@@ -13,6 +13,7 @@ export interface ResizeHandleProps {
   testID?: string;
   direction: "horizontal" | "vertical";
   hitAreaAlignment?: "center" | "end";
+  showTrack?: boolean;
   groupId: string;
   index: number;
   sizes: number[];
@@ -39,6 +40,7 @@ export function ResizeHandle({
   testID,
   direction,
   hitAreaAlignment = "center",
+  showTrack = true,
   groupId,
   index,
   sizes,
@@ -198,9 +200,9 @@ export function ResizeHandle({
     () => [
       styles.handle,
       direction === "horizontal" ? styles.handleHorizontal : styles.handleVertical,
-      { backgroundColor: theme.colors.border },
+      { backgroundColor: showTrack ? theme.colors.border : "transparent" },
     ],
-    [direction, theme.colors.border],
+    [direction, showTrack, theme.colors.border],
   );
   const highlightStyle = useMemo(
     () => [

@@ -2,7 +2,7 @@ import { useCallback, useMemo } from "react";
 import { Pressable, Text, View } from "react-native";
 import { ContextMenu, Icon, type ContextMenuAction } from "@mixer/plugin/client/ui";
 import type { PluginTheme } from "@mixer/plugin";
-import { FileRow, IconButton, resourceLabelStyles } from "./controls.js";
+import { FileRow, IconButton, RESOURCE_ICON_SLOT, resourceLabelStyles } from "./controls.js";
 import { getFolderIconSvg } from "./vendor/file-icon-svg.js";
 import {
   conflictLabel,
@@ -185,12 +185,16 @@ function ResourceFolderRow(
           onPress={toggle}
           style={FOLDER_STYLE}
         >
-          <Icon
-            name={collapsed ? "ChevronRight" : "ChevronDown"}
-            size={14}
-            color={theme.colors.foregroundMuted}
-          />
-          <Icon icon={icon} size={16} />
+          <View style={RESOURCE_ICON_SLOT}>
+            <Icon
+              name={collapsed ? "ChevronRight" : "ChevronDown"}
+              size={14}
+              color={theme.colors.foregroundMuted}
+            />
+          </View>
+          <View style={RESOURCE_ICON_SLOT}>
+            <Icon icon={icon} size={16} />
+          </View>
           <Text numberOfLines={1} style={textStyle}>
             {node.name}
           </Text>
@@ -211,6 +215,7 @@ function ResourceFolderRow(
 }
 const FOLDER_STYLE = {
   flex: 1,
+  minWidth: 0,
   flexDirection: "row",
   alignItems: "center",
   gap: 5,

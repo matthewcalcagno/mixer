@@ -1,6 +1,5 @@
 import type { ExplorerDirectory, ExplorerEntry } from "@/stores/session-store";
 import type { SortOption } from "@/stores/panel-store/state";
-import { filterVisibleExplorerEntries, isHiddenExplorerPath } from "./visibility";
 
 const RESTORE_CONCURRENCY = 8;
 const nameCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
@@ -14,21 +13,12 @@ interface FlattenExplorerTreeInput {
   directories: ReadonlyMap<string, ExplorerDirectory>;
   expandedPaths: ReadonlySet<string>;
   sortOption: SortOption;
-  showHiddenFiles: boolean;
 }
 
 interface RestoreExpandedDirectoriesInput {
   rootDirectory: ExplorerDirectory;
   persistedExpandedPaths: ReadonlySet<string>;
-  showHiddenFiles: boolean;
   requestDirectoryListing: (path: string) => Promise<ExplorerDirectory | null>;
-}
-
-interface ShowHiddenFilesAndRestoreExpandedDirectoriesInput extends Omit<
-  RestoreExpandedDirectoriesInput,
-  "showHiddenFiles"
-> {
-  showHiddenFiles: () => void;
 }
 
 interface SetExpandedDirectoryPathInput {
@@ -41,7 +31,6 @@ export function flattenExplorerTree({
   directories,
   expandedPaths,
   sortOption,
-  showHiddenFiles,
 }: FlattenExplorerTreeInput): ExplorerTreeRow[] {
   const root = directories.get(".");
   if (!root) {
@@ -49,7 +38,7 @@ export function flattenExplorerTree({
   }
 
   const rows: ExplorerTreeRow[] = [];
-  const pending = rowsForDirectory(root, 0, sortOption, showHiddenFiles).toReversed();
+  const pending = rowsForDirectory(root, 0, sortOption).toReversed();
 
   while (pending.length > 0) {
     const row = pending.pop();
@@ -66,7 +55,7 @@ export function flattenExplorerTree({
     if (!childDirectory) {
       continue;
     }
-    const childRows = rowsForDirectory(childDirectory, row.depth + 1, sortOption, showHiddenFiles);
+    const childRows = rowsForDirectory(childDirectory, row.depth + 1, sortOption);
     for (let index = childRows.length - 1; index >= 0; index -= 1) {
       pending.push(childRows[index]);
     }
@@ -78,7 +67,6 @@ export function flattenExplorerTree({
 export async function restoreExpandedDirectories({
   rootDirectory,
   persistedExpandedPaths,
-  showHiddenFiles,
   requestDirectoryListing,
 }: RestoreExpandedDirectoriesInput): Promise<string[]> {
   const restoredPaths = ["."];
@@ -88,8 +76,7 @@ export async function restoreExpandedDirectories({
   while (parentDirectories.length > 0) {
     const pathsToRequest: string[] = [];
     for (const directory of parentDirectories) {
-      const entries = filterVisibleExplorerEntries(directory.entries, showHiddenFiles);
-      for (const entry of entries) {
+      for (const entry of directory.entries) {
         const isPersistedExpandedDirectory =
           entry.kind === "directory" && persistedExpandedPaths.has(entry.path);
         if (isPersistedExpandedDirectory && !restoredPathSet.has(entry.path)) {
@@ -118,21 +105,6 @@ export async function restoreExpandedDirectories({
   return restoredPaths;
 }
 
-export function showHiddenFilesAndRestoreExpandedDirectories({
-  rootDirectory,
-  persistedExpandedPaths,
-  showHiddenFiles,
-  requestDirectoryListing,
-}: ShowHiddenFilesAndRestoreExpandedDirectoriesInput): Promise<string[]> {
-  showHiddenFiles();
-  return restoreExpandedDirectories({
-    rootDirectory,
-    persistedExpandedPaths,
-    showHiddenFiles: true,
-    requestDirectoryListing,
-  });
-}
-
 export function setExpandedDirectoryPath({
   currentExpandedPaths,
   directoryPath,
@@ -153,19 +125,16 @@ function rowsForDirectory(
   directory: ExplorerDirectory,
   depth: number,
   sortOption: SortOption,
-  showHiddenFiles: boolean,
 ): ExplorerTreeRow[] {
   let variants = sortedDirectoryEntries.get(directory);
   if (!variants) {
     variants = new Map();
     sortedDirectoryEntries.set(directory, variants);
   }
-  const key = `${sortOption}:${showHiddenFiles}`;
-  let sortedEntries = variants.get(key);
+  let sortedEntries = variants.get(sortOption);
   if (!sortedEntries) {
-    const visibleEntries = filterVisibleExplorerEntries(directory.entries, showHiddenFiles);
-    sortedEntries = sortExplorerEntries(visibleEntries, sortOption);
-    variants.set(key, sortedEntries);
+    sortedEntries = sortExplorerEntries(directory.entries, sortOption);
+    variants.set(sortOption, sortedEntries);
   }
   return sortedEntries.map((entry) => ({ entry, depth }));
 }
@@ -193,9 +162,7 @@ export async function revealExplorerDirectory(input: {
   directoryPath: string;
   requestDirectoryListing: (path: string) => Promise<ExplorerDirectory | null>;
   expandPaths: (paths: string[]) => void;
-  showHiddenFiles: () => void;
 }): Promise<void> {
-  if (isHiddenExplorerPath(input.directoryPath)) input.showHiddenFiles();
   const paths = ["."];
   if (input.directoryPath !== ".") {
     const segments = input.directoryPath.split("/").filter(Boolean);

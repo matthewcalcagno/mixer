@@ -4,6 +4,7 @@ import { FileEditorModel, type FileEditorContentChange } from "./model";
 import { resolveFilePreviewReadTarget } from "@/file-explorer/preview-target";
 import { resolveWorkspaceFilePaths } from "@/workspace/file-open";
 import type { FileRecovery, EditorViewState } from "./persistence";
+import { applyBufferChange, type BufferChange, type BufferEdits } from "./buffer-edits";
 
 export interface DocumentTextEdit {
   range: { start: { line: number; character: number }; end: { line: number; character: number } };
@@ -329,7 +330,13 @@ export class WorkspaceDocuments {
     for (const listener of this.listeners) listener(document);
   }
 
-  edit(document: SharedFileDocument, content: string, baseVersion: number, actor: string): boolean {
+  edit(
+    document: SharedFileDocument,
+    content: string,
+    baseVersion: number,
+    actor: string,
+    edits?: BufferEdits,
+  ): boolean {
     this.assertDocument(document);
     const state = document.model.getSnapshot();
     if (
@@ -340,13 +347,13 @@ export class WorkspaceDocuments {
     )
       return false;
     document.lastActor = actor;
-    document.model.edit(content);
+    document.model.edit(content, edits);
     return true;
   }
 
   editFromView(input: {
     document: SharedFileDocument;
-    content: string;
+    change: BufferChange;
     baseVersion: number;
     actor: string;
     revision: number;
@@ -356,15 +363,25 @@ export class WorkspaceDocuments {
     if (document.rejectedViews.has(actor)) return false;
     const previous = document.viewRevisions.get(actor);
     if (previous && revision <= previous.revision) return false;
-    const version = document.model.getSnapshot().version;
+    const { content, version } = document.model.getSnapshot();
     // Messages from one frame are ordered, but its next keystroke can precede the host acknowledgement.
     // Continue only that frame's accepted chain; another actor, reload or workspace edit breaks it.
     const continuesOwnEdits = document.lastActor === actor && previous?.version === version;
-    if (input.baseVersion !== version && !continuesOwnEdits) {
+    const skipsEdit = previous && revision !== previous.revision + 1;
+    if (skipsEdit || (input.baseVersion !== version && !continuesOwnEdits)) {
       document.rejectedViews.add(actor);
       return false;
     }
-    const accepted = this.edit(document, input.content, version, actor);
+    const updated = applyBufferChange(content, input.change);
+    const accepted =
+      updated !== null &&
+      this.edit(
+        document,
+        updated,
+        version,
+        actor,
+        input.change.kind === "edits" ? input.change.edits : undefined,
+      );
     if (!accepted) document.rejectedViews.add(actor);
     if (accepted)
       document.viewRevisions.set(actor, {

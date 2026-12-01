@@ -141,7 +141,7 @@
     "sherpa-onnx-node": "1.12.28",
     "strip-ansi": "^7.1.2",
     "tree-kill": "^1.2.2",
-    "typescript": "^5.9.3",
+    "typescript": "6.0.3",
     "typescript-language-server": "^6.0.2",
     "uuid": "^14.0.3",
     "vscode-jsonrpc": "^8.2.1",

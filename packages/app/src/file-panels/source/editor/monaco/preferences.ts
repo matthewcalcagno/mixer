@@ -73,7 +73,11 @@ export function applyModelPreferences(
     if (preferences.detectIndentation)
       model.detectIndentation(preferences.insertSpaces, preferences.tabSize);
     else
-      model.updateOptions({ insertSpaces: preferences.insertSpaces, tabSize: preferences.tabSize });
+      model.updateOptions({
+        insertSpaces: preferences.insertSpaces,
+        tabSize: preferences.tabSize,
+        indentSize: preferences.tabSize,
+      });
   }
   appliedModelPreferences.set(model, {
     rainbowBrackets: preferences.rainbowBrackets,

@@ -273,9 +273,11 @@ function SearchBody({
           {openError}
         </Text>
       )}
-      {state.kind === "complete" && state.result.limited && (
-        <Text style={styles.footer}>{limitMessage(state.result.limitReason)}</Text>
-      )}
+      {state.kind === "complete" &&
+        state.result.limited &&
+        state.result.limitReason !== "results" && (
+          <Text style={styles.footer}>{limitMessage(state.result.limitReason)}</Text>
+        )}
       <FlatList
         data={rows}
         style={styles.list}

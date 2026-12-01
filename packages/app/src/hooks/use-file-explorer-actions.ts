@@ -183,10 +183,6 @@ export function useFileExplorerActions(params: { serverId: string } & FileExplor
       await revealExplorerDirectory({
         directoryPath,
         requestDirectoryListing: (path) => requestDirectoryListing(path, { preferCache: true }),
-        showHiddenFiles: () => {
-          const panel = usePanelStore.getState();
-          if (!panel.explorerShowHiddenFiles) panel.toggleExplorerShowHiddenFiles();
-        },
         expandPaths: (paths) =>
           usePanelStore
             .getState()

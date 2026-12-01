@@ -17,7 +17,7 @@ Each layout owns only the routes directly inside its directory.
   `h/[serverId]/index`.
 - `packages/app/src/app/h/[serverId]/_layout.tsx` owns the host leaves with
   relative screen names: `index`, `workspace/[workspaceId]/index`,
-  `agent/[agentId]`, `sessions`, `open-project`, `settings`,
+  `agent/[agentId]`, `open-project`, `settings`,
   `plugin/[pluginId]/[surfaceId]`, and
   `plugin/[pluginId]/[contributionKind]/[contributionId]`.
 
@@ -62,7 +62,7 @@ restore the same workspace and could repeat the crash.
 
 ## App-Wide Route Hops
 
-When app-wide routes such as `/new`, `/settings`, or `/sessions` navigate back
+When app-wide routes such as `/new` or `/settings` navigate back
 into a host workspace, use `navigateToWorkspace()`. Do not make the caller
 branch on its current route.
 
@@ -90,8 +90,7 @@ for components that intentionally remain mounted while hidden.
 Hidden host routes may keep their local params while an app-wide route is
 foregrounded. Active-workspace observers must prefer the current pathname and
 only use local param fallback during cold mount (`/` or empty pathname), or a
-hidden workspace can overwrite the remembered workspace before Settings or
-History returns.
+hidden workspace can overwrite the remembered workspace before Settings returns.
 
 Plugin settings use the distinct `settings/hosts/[serverId]/plugins/[pluginId]/[screenId]` leaf;
 Back returns to that host's Plugins page.

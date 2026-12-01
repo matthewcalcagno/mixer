@@ -248,6 +248,27 @@ export interface EditorSyntaxOptions {
 }
 /** Host editor syntax preferences, shared with source views rather than plugin-local defaults. */
 export declare function useEditorSyntaxOptions(): EditorSyntaxOptions;
+export interface WorkspaceFileDiagnostics {
+  content: string;
+  markers: Array<{
+    startLineNumber: number;
+    startColumn: number;
+    endLineNumber: number;
+    endColumn: number;
+    severity: 1 | 2 | 4 | 8;
+    tags?: Array<1 | 2>;
+    message: string;
+    source?: string;
+    code?: string;
+  }>;
+}
+/** Workspace diagnostics when the supplied text matches the current buffer. */
+export declare function useWorkspaceFileDiagnostics(input: {
+  serverId: string;
+  workspaceId: string | null;
+  path: string;
+  content: string;
+}): WorkspaceFileDiagnostics | null;
 export interface PaneHeaderProps {
   title: string;
   children: ReactNode;

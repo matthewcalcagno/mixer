@@ -20,10 +20,10 @@ function makePanelState(overrides: Partial<PanelCoreState> = {}): PanelCoreState
 }
 
 describe("panel-store migration", () => {
-  it("defaults hidden-file visibility to showing hidden files", () => {
-    const state = migratePanelState({}, 10);
+  it("discards the legacy hidden-file visibility preference", () => {
+    const state = migratePanelState({ explorerShowHiddenFiles: false }, 17);
 
-    expect(state.explorerShowHiddenFiles).toBe(true);
+    expect(state).not.toHaveProperty("explorerShowHiddenFiles");
   });
 
   it("initializes diffCollapsedFoldersByWorkspace for pre-v12 state", () => {

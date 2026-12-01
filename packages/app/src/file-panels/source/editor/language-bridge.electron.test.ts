@@ -12,6 +12,7 @@ import { z } from "zod";
 import { WorkspaceLanguageSession } from "../../../../../server/src/server/language-services/session";
 import * as processSpawner from "../../../../../server/src/utils/spawn";
 import { incrementalDocumentChange } from "./language-document-change";
+import { workspaceProblems } from "./workspace-problems";
 
 type LanguageInput = Parameters<DaemonClient["requestWorkspaceLanguageService"]>[0];
 type Listener = Parameters<DaemonClient["subscribeRawMessages"]>[0];
@@ -87,15 +88,15 @@ function setup(syncKind?: number) {
     session.dispose();
     documents.dispose();
   });
-  const crash = () => {
+  const notify = (method: string, params: unknown) => {
     for (const listener of listeners)
       listener({
         type: "workspace.language.notification",
         payload: {
           workspaceId: "workspace",
           language: "typescript",
-          method: "mixer/languageServiceStopped",
-          params: {},
+          method,
+          params,
         },
       });
   };
@@ -105,7 +106,8 @@ function setup(syncKind?: number) {
     session,
     calls,
     states,
-    crash,
+    crash: () => notify("mixer/languageServiceStopped", {}),
+    notify,
     pauseInitialize(gate: Promise<void>) {
       initializeGate = gate;
     },
@@ -122,6 +124,84 @@ function setup(syncKind?: number) {
     },
   };
 }
+
+test("lists reported problems across files and clears only the updated file", async () => {
+  const { documents, session, notify } = setup();
+  const one = documents.document("one.ts");
+  const two = documents.document("two.ts");
+  cleanups.push(one.acquire(), two.acquire());
+  await Promise.all([one.ready(), two.ready()]);
+  await session.synchronize();
+  const store = workspaceProblems(documents);
+  const range = { start: { line: 0, character: 6 }, end: { line: 0, character: 9 } };
+  for (const file of [one, two]) {
+    notify("textDocument/publishDiagnostics", {
+      uri: session.uri(file.path),
+      version: file.model.getSnapshot().version,
+      diagnostics: [{ range, message: "Unused variable", severity: 2 }],
+    });
+  }
+  expect(store.getState().map((entry) => [entry.path, entry.problems[0].message])).toEqual([
+    ["/repo/one.ts", "Unused variable"],
+    ["/repo/two.ts", "Unused variable"],
+  ]);
+  notify("textDocument/publishDiagnostics", {
+    uri: session.uri(one.path),
+    version: one.model.getSnapshot().version,
+    diagnostics: [],
+  });
+  expect(store.getState().map((entry) => entry.path)).toEqual(["/repo/two.ts"]);
+  session.dispose();
+  expect(store.getState()).toEqual([]);
+});
+
+test("keeps the previous diagnostics during typing and syncs batched edits before a query", async () => {
+  const { documents, session, calls, notify } = setup(2);
+  const file = documents.document("one.ts");
+  cleanups.push(file.acquire());
+  await file.ready();
+  await session.synchronize();
+  const uri = session.uri(file.path);
+  const oldVersion = file.model.getSnapshot().version;
+  const diagnostics = [
+    {
+      message: "Type mismatch",
+      range: { start: { line: 0, character: 6 }, end: { line: 0, character: 9 } },
+    },
+  ];
+  const reports: unknown[] = [];
+  session.frames.add((method, params) => {
+    if (method === "textDocument/publishDiagnostics") reports.push(params);
+  });
+  notify("textDocument/publishDiagnostics", { uri, version: oldVersion, diagnostics });
+  for (const content of ["const one = 12;\n", "const one = 123;\n"]) {
+    expect(documents.edit(file, content, file.model.getSnapshot().version, "editor")).toBe(true);
+  }
+  notify("textDocument/publishDiagnostics", { uri, version: oldVersion, diagnostics: [] });
+  expect(workspaceProblems(documents).getState()[0]?.problems[0]?.message).toBe("Type mismatch");
+  expect(session.diagnosticsFor(uri, file.model.getSnapshot().version)).toBeUndefined();
+  expect(calls.filter((call) => call.method === "textDocument/didChange")).toEqual([]);
+
+  await session.request(
+    "textDocument/hover",
+    { textDocument: { uri }, position: { line: 0, character: 6 } },
+    "hover",
+  );
+  expect(calls.slice(-2).map((call) => call.method)).toEqual([
+    "textDocument/didChange",
+    "textDocument/hover",
+  ]);
+  expect(calls.filter((call) => call.method === "textDocument/didChange")).toHaveLength(1);
+  expect(reports).toEqual([{ uri, diagnostics }]);
+
+  notify("textDocument/publishDiagnostics", {
+    uri,
+    version: file.model.getSnapshot().version,
+    diagnostics: [],
+  });
+  expect(workspaceProblems(documents).getState()).toEqual([]);
+  expect(reports.at(-1)).toEqual({ uri, diagnostics: [] });
+});
 
 test("routes virtual dependency reads and extension requests to the host without opening file buffers", async () => {
   const { session, calls, documents } = setup();

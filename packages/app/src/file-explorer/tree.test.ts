@@ -1,12 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ExplorerEntry } from "@/stores/session-store";
 import { fileExplorerRowPaddingLeft, fileExplorerRowMetrics } from "./geometry";
-import {
-  flattenExplorerTree,
-  restoreExpandedDirectories,
-  setExpandedDirectoryPath,
-  showHiddenFilesAndRestoreExpandedDirectories,
-} from "./tree";
+import { flattenExplorerTree, restoreExpandedDirectories, setExpandedDirectoryPath } from "./tree";
 
 function makeDirectoryEntry(name: string, path: string): ExplorerEntry {
   return {
@@ -34,7 +29,6 @@ describe("file explorer tree", () => {
       directories: new Map([[".", { path: ".", entries }]]),
       expandedPaths: new Set(["."]),
       sortOption: "name",
-      showHiddenFiles: true,
     });
     expect(rows.map((row) => row.entry.name)).toEqual(["z-folder", "file2.ts", "file10.ts"]);
   });
@@ -48,7 +42,6 @@ describe("file explorer tree", () => {
     const result = await restoreExpandedDirectories({
       rootDirectory: { path: ".", entries },
       persistedExpandedPaths: new Set(entries.map((entry) => entry.path)),
-      showHiddenFiles: true,
       requestDirectoryListing: async (path) => {
         active += 1;
         maximum = Math.max(maximum, active);
@@ -82,7 +75,6 @@ describe("file explorer tree", () => {
       directories,
       expandedPaths,
       sortOption: "name",
-      showHiddenFiles: true,
     });
 
     expect(rows).toHaveLength(depth);
@@ -115,7 +107,6 @@ describe("file explorer tree", () => {
       directories,
       expandedPaths: new Set([".", "generated"]),
       sortOption: "name",
-      showHiddenFiles: true,
     });
 
     expect(rows).toHaveLength(fileCount + 1);
@@ -150,7 +141,6 @@ describe("file explorer tree", () => {
     const expandedPaths = await restoreExpandedDirectories({
       rootDirectory,
       persistedExpandedPaths: new Set(paths),
-      showHiddenFiles: true,
       requestDirectoryListing: async (path) => {
         requestedPaths.push(path);
         return directories.get(path) ?? null;
@@ -171,7 +161,6 @@ describe("file explorer tree", () => {
     const expandedPaths = await restoreExpandedDirectories({
       rootDirectory,
       persistedExpandedPaths: new Set(["parent/child", "parent/child/grandchild"]),
-      showHiddenFiles: true,
       requestDirectoryListing: async (path) => {
         requestedPaths.push(path);
         return null;
@@ -187,7 +176,6 @@ describe("file explorer tree", () => {
     const loaded = await restoreExpandedDirectories({
       rootDirectory: { path: ".", entries: [makeDirectoryEntry("parent", "parent")] },
       persistedExpandedPaths: expandedPaths,
-      showHiddenFiles: true,
       requestDirectoryListing: async () => null,
     });
     expect(loaded).toEqual(["."]);
@@ -210,29 +198,15 @@ describe("file explorer tree", () => {
     expect(collapsed).toEqual([".", "restored"]);
   });
 
-  it("shows hidden files before waiting for expanded directories to restore", async () => {
-    const rootDirectory = {
-      path: ".",
-      entries: [makeDirectoryEntry(".hidden", ".hidden")],
-    };
-    let resolveDirectory!: (directory: { path: string; entries: ExplorerEntry[] }) => void;
-    const directoryListing = new Promise<{ path: string; entries: ExplorerEntry[] }>((resolve) => {
-      resolveDirectory = resolve;
-    });
-    let hiddenFilesAreShown = false;
-
-    const restoration = showHiddenFilesAndRestoreExpandedDirectories({
-      rootDirectory,
-      persistedExpandedPaths: new Set([".hidden"]),
-      showHiddenFiles: () => {
-        hiddenFilesAreShown = true;
-      },
-      requestDirectoryListing: () => directoryListing,
-    });
-
-    expect(hiddenFilesAreShown).toBe(true);
-    resolveDirectory({ path: ".hidden", entries: [] });
-    await expect(restoration).resolves.toEqual([".", ".hidden"]);
+  it("restores expanded dot-directories", async () => {
+    const rootDirectory = { path: ".", entries: [makeDirectoryEntry(".hidden", ".hidden")] };
+    await expect(
+      restoreExpandedDirectories({
+        rootDirectory,
+        persistedExpandedPaths: new Set([".hidden"]),
+        requestDirectoryListing: async (path) => ({ path, entries: [] }),
+      }),
+    ).resolves.toEqual([".", ".hidden"]);
   });
 });
 

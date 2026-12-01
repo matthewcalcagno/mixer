@@ -7,7 +7,6 @@ import {
   InitializeRequest,
   InitializedNotification,
   DidOpenTextDocumentNotification,
-  DidChangeTextDocumentNotification,
   DidCloseTextDocumentNotification,
   CompletionRequest,
   CompletionResolveRequest,
@@ -266,6 +265,11 @@ export async function connectProjectLanguageService(
         severity: severities[diagnostic.severity ?? 1] ?? monaco.MarkerSeverity.Error,
         code: diagnostic.code === undefined ? undefined : String(diagnostic.code),
         tags: diagnostic.tags,
+        relatedInformation: diagnostic.relatedInformation?.map(({ location, message: detail }) => ({
+          ...range(location.range),
+          resource: monaco.Uri.parse(editorUri(location.uri)),
+          message: detail,
+        })),
       })),
     );
   });
@@ -400,12 +404,8 @@ export async function connectProjectLanguageService(
   }
   registrations.push(
     model.onDidChangeContent(() => {
+      // Keep visible markers until the next report. Code actions need current ranges.
       diagnostics = [];
-      monaco.editor.setModelMarkers(model, "workspace-lsp", []);
-      void connection.sendNotification(DidChangeTextDocumentNotification.type, {
-        textDocument: { uri, version: model.getVersionId() },
-        contentChanges: [{ text: model.getValue() }],
-      });
     }),
   );
   registrations.push(

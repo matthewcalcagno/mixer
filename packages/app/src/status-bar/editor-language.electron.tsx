@@ -220,6 +220,25 @@ function LanguageStatus({ entry, theme }: { entry: EditorStatusEntry; theme: The
   );
 }
 export const EditorLanguageStatus = withUnistyles(LanguageStatus, (theme) => ({ theme }));
+
+function IndentationStatus({ entry, theme }: { entry: EditorStatusEntry; theme: Theme }) {
+  if (!entry.indentation || !entry.openIndentationPicker) return null;
+  const { insertSpaces, indentSize, tabSize } = entry.indentation;
+  const label = insertSpaces
+    ? `Spaces: ${indentSize}${indentSize === tabSize ? "" : ` (Tab Size: ${tabSize})`}`
+    : `Tab Size: ${tabSize}`;
+  return (
+    <StatusEntry
+      label={label}
+      tooltip="Select Indentation"
+      color={theme.colors.foregroundMuted}
+      onPress={entry.openIndentationPicker}
+      testID="status-bar-indentation"
+    />
+  );
+}
+export const EditorIndentationStatus = withUnistyles(IndentationStatus, (theme) => ({ theme }));
+
 const styles = StyleSheet.create((theme) => ({
   separator: {
     height: 1,

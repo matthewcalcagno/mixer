@@ -301,46 +301,6 @@ export const ar: TranslationResources = {
       unarchive: "إلغاء الأرشفة",
     },
   },
-  sessions: {
-    title: "السجل",
-    empty: "لا توجد جلسات بعد",
-    noMatches: "لا توجد جلسات مطابقة",
-    tooManyMatches: "نتائج كثيرة جدًا — ضيّق نطاق البحث",
-    hostLoadFailed: "{{host}}: تعذر تحميل السجل",
-    searchPlaceholder: "البحث في السجل",
-    actions: {
-      loadMore: "تحميل المزيد",
-      clearSearch: "مسح البحث",
-    },
-  },
-  agentList: {
-    fallbackTitle: "جلسة جديدة",
-    dateSections: {
-      recent: "مؤخرًا",
-      today: "اليوم",
-      yesterday: "أمس",
-      thisWeek: "هذا الاسبوع",
-      thisMonth: "هذا الشهر",
-      older: "أقدم",
-    },
-    status: {
-      initializing: "البدء",
-      idle: "عاطل",
-      running: "جري",
-      error: "خطأ",
-      closed: "مغلق",
-    },
-    badges: {
-      archived: "مؤرشف",
-      pending: "{{count}}معلق",
-      attention: "انتباه",
-    },
-    archiveSheet: {
-      hostOffline: "Host غير متصل",
-      runningAgent: "هذا الوكيل لا يزال قيد التشغيل. ستؤدي أرشفته إلى إيقاف الوكيل.",
-      archive: "أرشيف",
-    },
-  },
   message: {
     diagram: {
       diagram: "مخطط",
@@ -1273,7 +1233,6 @@ export const ar: TranslationResources = {
       appName: "Mixer",
     },
     sections: {
-      sessions: "السجل",
       search: "بحث",
     },
     worktreeSetup: {

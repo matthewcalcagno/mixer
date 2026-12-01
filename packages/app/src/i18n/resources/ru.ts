@@ -306,46 +306,6 @@ export const ru: TranslationResources = {
       unarchive: "Разархивировать",
     },
   },
-  sessions: {
-    title: "История",
-    empty: "Сессий пока нет",
-    noMatches: "Подходящих сессий не найдено",
-    tooManyMatches: "Слишком много совпадений — уточните запрос",
-    hostLoadFailed: "{{host}}: не удалось загрузить историю",
-    searchPlaceholder: "Поиск по истории",
-    actions: {
-      loadMore: "Загрузить ещё",
-      clearSearch: "Очистить поиск",
-    },
-  },
-  agentList: {
-    fallbackTitle: "Новая сессия",
-    dateSections: {
-      recent: "Недавние",
-      today: "Сегодня",
-      yesterday: "Вчера",
-      thisWeek: "На этой неделе",
-      thisMonth: "В этом месяце",
-      older: "Более ранние",
-    },
-    status: {
-      initializing: "Запускается",
-      idle: "Ожидает",
-      running: "Работает",
-      error: "Ошибка",
-      closed: "Закрыт",
-    },
-    badges: {
-      archived: "В архиве",
-      pending: "На рассмотрении: {{count}}",
-      attention: "Внимание",
-    },
-    archiveSheet: {
-      hostOffline: "Хост не в сети",
-      runningAgent: "Этот агент всё ещё работает. Перемещение в архив остановит его.",
-      archive: "Архивировать",
-    },
-  },
   message: {
     diagram: {
       diagram: "Диаграмма",
@@ -1292,7 +1252,6 @@ export const ru: TranslationResources = {
       appName: "Mixer",
     },
     sections: {
-      sessions: "История",
       search: "Поиск",
     },
     worktreeSetup: {

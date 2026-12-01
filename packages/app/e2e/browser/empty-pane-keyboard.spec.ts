@@ -62,14 +62,10 @@ test.describe("New tab keyboard launcher", () => {
       await expect(explorer.getByTestId("file-explorer-tree-scroll")).toBeVisible();
       await input.focus();
       await page.keyboard.press(`${modifier}+Alt+b`);
-      await expect(
-        page.getByTestId("sidebar-global-new-workspace").filter({ visible: true }),
-      ).toHaveCount(0);
+      await expect(page.getByTestId("sidebar-search").filter({ visible: true })).toHaveCount(0);
       await input.focus();
       await page.keyboard.press(`${modifier}+Alt+b`);
-      await expect(
-        page.getByTestId("sidebar-global-new-workspace").filter({ visible: true }),
-      ).toBeVisible();
+      await expect(page.getByTestId("sidebar-search").filter({ visible: true })).toBeVisible();
       await input.focus();
       await page.keyboard.press(`${modifier}+n`);
       await expect(visibleNewTabPanel(page)).toHaveCount(1);

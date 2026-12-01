@@ -1,29 +1,43 @@
 .monaco-editor :is(.mixer-error-lens-error, .mixer-error-lens-line-error) {
-  --mixer-diagnostic-color: var(--vscode-editorError-foreground, #f14c4c);
+  --mixer-diagnostic-color: #ff6464;
+  --mixer-diagnostic-background: #e454541b;
 }
 
 .monaco-editor :is(.mixer-error-lens-warning, .mixer-error-lens-line-warning) {
-  --mixer-diagnostic-color: var(--vscode-editorWarning-foreground, #cca700);
+  --mixer-diagnostic-color: #fa973a;
+  --mixer-diagnostic-background: #ff942f1b;
 }
 
-.monaco-editor :is(.mixer-error-lens-info, .mixer-error-lens-line-info) {
-  --mixer-diagnostic-color: var(--vscode-editorInfo-foreground, #3794ff);
+.monaco-editor.vs :is(.mixer-error-lens-error, .mixer-error-lens-line-error) {
+  --mixer-diagnostic-color: #e45454;
+  --mixer-diagnostic-background: #e4545420;
 }
 
-.monaco-editor :is(.mixer-error-lens-hint, .mixer-error-lens-line-hint) {
-  --mixer-diagnostic-color: var(--vscode-editorHint-foreground, #8a8a8a);
+.monaco-editor.vs :is(.mixer-error-lens-warning, .mixer-error-lens-line-warning) {
+  --mixer-diagnostic-color: #ff942f;
+  --mixer-diagnostic-background: #ff942f20;
+}
+
+.monaco-editor :is(.mixer-error-lens-info, .mixer-error-lens-hint) {
+  --mixer-diagnostic-color: color-mix(
+    in srgb,
+    var(--vscode-editor-foreground) 52%,
+    var(--vscode-editor-background)
+  );
 }
 
 .monaco-editor .mixer-error-lens {
   color: var(--mixer-diagnostic-color);
+  pointer-events: none;
+  user-select: none;
 }
 
-.monaco-editor
-  :is(
-    .mixer-error-lens-line-error,
-    .mixer-error-lens-line-warning,
-    .mixer-error-lens-line-info,
-    .mixer-error-lens-line-hint
-  ) {
-  background-color: color-mix(in srgb, var(--mixer-diagnostic-color) 9%, transparent);
+/* Keep the marker and its hover, but omit Monaco's dotted hint underline. */
+.monaco-editor .overflow-guard .squiggly-hint {
+  background-image: none;
+  border-bottom-color: transparent;
+}
+
+.monaco-editor :is(.mixer-error-lens-line-error, .mixer-error-lens-line-warning) {
+  background-color: var(--mixer-diagnostic-background);
 }

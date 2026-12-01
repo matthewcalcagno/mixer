@@ -84,7 +84,13 @@ describe("workspace documents", () => {
     await document.ready();
     const baseVersion = document.model.getSnapshot().version;
     const edit = (content: string, revision: number, actor = "left") =>
-      store.editFromView({ document, content, baseVersion, revision, actor });
+      store.editFromView({
+        document,
+        change: { kind: "snapshot", content },
+        baseVersion,
+        revision,
+        actor,
+      });
     expect(edit("one", 1)).toBe(true);
     expect(edit("one", 2)).toBe(true);
     expect(edit("two", 3)).toBe(true);
@@ -95,13 +101,44 @@ describe("workspace documents", () => {
     expect(
       store.editFromView({
         document,
-        content: "still stale",
+        change: { kind: "snapshot", content: "still stale" },
         baseVersion: document.model.getSnapshot().version,
         actor: "left",
         revision: 5,
       }),
     ).toBe(false);
     expect(document.model.getSnapshot().content).toBe("right");
+  });
+
+  test("applies Monaco offsets against the acknowledged buffer and rejects a missing edit", async () => {
+    const { store } = setup();
+    const document = store.document("one.ts");
+    await document.ready();
+    const updates: unknown[] = [];
+    document.model.subscribe((edits) => updates.push(edits));
+    const edit = (revision: number, edits: { offset: number; length: number; text: string }[]) =>
+      store.editFromView({
+        document,
+        actor: "editor",
+        revision,
+        baseVersion: document.model.getSnapshot().version,
+        change: { kind: "edits", edits },
+      });
+    expect(
+      edit(1, [
+        { offset: 12, length: 1, text: "9" },
+        { offset: 6, length: 3, text: "value" },
+      ]),
+    ).toBe(true);
+    expect(document.model.getSnapshot().content).toBe("const value = 9;\n");
+    expect(edit(3, [{ offset: 0, length: 0, text: "// lost edit\n" }])).toBe(false);
+    expect(document.model.getSnapshot().content).toBe("const value = 9;\n");
+    expect(updates).toEqual([
+      [
+        { offset: 12, length: 1, text: "9" },
+        { offset: 6, length: 3, text: "value" },
+      ],
+    ]);
   });
 
   test("applies and undoes a refactor across unsaved buffers as one group", async () => {

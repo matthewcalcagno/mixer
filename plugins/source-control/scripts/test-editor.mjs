@@ -24,6 +24,29 @@ try {
   assert.ok(url, "Preview must start on a loopback port");
   browser("open", url);
   browser("wait", "--fn", "window.editorEvents.some(event => event.type === 'mounted')");
+  const diagnosticPoint = evaluate(`(() => {
+    const frame = document.querySelector('iframe');
+    const doc = frame.contentDocument;
+    if (doc.querySelector('.editor.original .squiggly-error')) return null;
+    const marker = doc.querySelector('.editor.modified .squiggly-error');
+    if (!marker) return null;
+    const range = marker.getBoundingClientRect();
+    const outer = frame.getBoundingClientRect();
+    return { x: outer.left + range.left + 3, y: outer.top + range.top + 6 };
+  })()`);
+  assert.ok(diagnosticPoint, "Only the modified pane should show the workspace error");
+  assert.equal(
+    evaluate(
+      `(() => { const frame = document.querySelector('iframe'); const message = frame.contentDocument.querySelector('.editor.modified .mixer-error-lens-error'); return message && frame.contentWindow.getComputedStyle(message, '::after').content; })()`,
+    ),
+    "\"Cannot find module 'classnames'.\"",
+  );
+  browser("mouse", "move", String(diagnosticPoint.x), String(diagnosticPoint.y));
+  browser(
+    "wait",
+    "--fn",
+    `document.querySelector('iframe').contentDocument.querySelector('.monaco-hover')?.textContent.includes("Cannot find module 'classnames'.")`,
+  );
   const rendered = evaluate(
     `(() => { const doc = document.querySelector('iframe').contentDocument; return {panes: Array.from(doc.querySelectorAll('.monaco-diff-editor .editor')).filter(e => e.getBoundingClientRect().width > 100).length, syntax: new Set(Array.from(doc.querySelectorAll('.view-line span')).map(e => e.className)).size, additions: doc.querySelectorAll('.line-insert, .char-insert').length, deletions: doc.querySelectorAll('.line-delete, .char-delete').length, title: document.title}; })()`,
   );
@@ -38,8 +61,8 @@ try {
   );
   assert.equal(
     importColor,
-    "rgb(197, 134, 192)",
-    "Diff imports must use the same TextMate Dark+ keyword color as the file editor",
+    "rgb(249, 117, 131)",
+    "Diff imports must use the same GitHub Dark Turbo keyword color as the file editor",
   );
   assert.ok(rendered.additions > 0, "Added content should be highlighted");
   if (process.env.NEW_FILE === "1") {
@@ -96,6 +119,13 @@ try {
   assert.ok(inputs.length >= 1);
   browser("focus", `@${inputs.at(-1)[1]}`);
   browser("keyboard", "type", "// verified edit\n");
+  assert.equal(
+    evaluate(
+      "document.querySelector('iframe').contentDocument.querySelectorAll('.editor.modified .squiggly-error').length",
+    ),
+    0,
+    "Diagnostics must clear when the diff text no longer matches the diagnostic snapshot",
+  );
   browser("press", process.platform === "darwin" ? "Meta+s" : "Control+s");
   browser("wait", "--fn", "!!window.lastSave");
   const save = evaluate("window.lastSave");

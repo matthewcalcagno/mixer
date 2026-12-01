@@ -1,11 +1,20 @@
+import { useStore } from "zustand";
+import { createStore } from "zustand/vanilla";
+import { workspaceDocuments } from "@/file-panels/source/editor/workspace";
+import {
+  workspaceProblems,
+  type ProblemReport,
+} from "@/file-panels/source/editor/workspace-problems";
+import { useHostRuntimeClient } from "@/runtime/host-runtime";
+import { useWorkspace } from "@/stores/session-store-hooks";
+import { resolveWorkspaceFilePaths } from "@/workspace/file-open";
 import type { FileTabRevealActions } from "./workspace-tab-menu";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
-import {
-  isFixedExplorerTarget,
-  isExplorerNavigationTarget,
-} from "@/workspace-tabs/explorer-navigation";
+import { isFixedExplorerTarget } from "@/workspace-tabs/explorer-navigation";
 import React, {
   Fragment,
+  createContext,
+  useContext,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -17,8 +26,11 @@ import React, {
 } from "react";
 import { Pressable, Text, View, type LayoutChangeEvent, type ScrollView } from "react-native";
 import { useFilePanelOpenWithMenu } from "@/file-panels";
+import { usePreviewToggle } from "@/file-panels/source/preview-toggle";
 import {
   CopyX,
+  Code,
+  Eye,
   ArrowLeftToLine,
   ArrowRightToLine,
   Copy,
@@ -53,7 +65,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from "@/component
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useShortcutKeys } from "@/hooks/use-shortcut-keys";
 import { WORKSPACE_SECONDARY_HEADER_HEIGHT, useIsCompactFormFactor } from "@/constants/layout";
-import { buttonControlHeight } from "@/components/ui/control-geometry";
 import type { ShortcutKey } from "@/utils/format-shortcut";
 import { Shortcut } from "@/components/ui/shortcut";
 import { useWorkspaceTabLayout } from "@/screens/workspace/use-workspace-tab-layout";
@@ -82,7 +93,6 @@ import {
 import type { Theme } from "@/styles/theme";
 import { ICON_SIZE } from "@/styles/theme";
 import { RenderProfile } from "@/utils/render-profiler";
-import { TrailingActionScrim } from "@/components/ui/trailing-action-scrim";
 import { useKeyboardActionHandler } from "@/hooks/use-keyboard-action-handler";
 import { useCompactTimeAgo } from "@/hooks/use-time-ago";
 import { formatCompactTimeAgoAsProse } from "@/utils/time";
@@ -100,7 +110,11 @@ import {
   useHorizontalScrollBoundary,
 } from "@/components/ui/horizontal-scroll-boundary";
 import { useSessionStore } from "@/stores/session-store";
-import { ExplorerActivityTab } from "./explorer-sidebar/activity-tab";
+import {
+  EXPLORER_ACTIVITY_TAB_GAP,
+  ExplorerActivityTab,
+  explorerActivityTabWidth,
+} from "./explorer-sidebar/activity-tab";
 import { usesFileTabLabel } from "@/workspace-tabs/file-label";
 import { WorkspaceTabInlineName, useIsTabRenaming } from "./use-workspace-tab-rename";
 import { keepPreviewTabOpen } from "@/workspace-tabs/preview";
@@ -123,8 +137,6 @@ const PANE_MAXIMIZE_ACTION_RESERVED_WIDTH = smallIconButtonChromeFrameSize(false
 // Actions remain outside the scrolling tab strip so their positions do not depend on tab widths.
 import {
   TAB_CHIP_HORIZONTAL_PADDING,
-  TAB_CHIP_GAP,
-  TAB_ROW_PADDING_HORIZONTAL,
   createEditorTabStyles,
 } from "@/components/ui/editor-tab-geometry";
 const TAB_ICON_WIDTH = 14;
@@ -139,10 +151,22 @@ const TAB_MIN_WIDTH = 64;
 const TAB_MAX_WIDTH = 160;
 const FILE_TAB_MAX_WIDTH = 360;
 const FILE_TAB_TRAILING_WIDTH = 14;
+const TAB_PREVIEW_TOGGLE_WIDTH = smallIconButtonChromeFrameSize();
 const PIN_MARKER_SIZE = 12;
-const TAB_CLOSE_BUTTON_RESERVED_WIDTH = 0;
+const TAB_BORDER_JOIN_GUTTER = 8;
 const TAB_LABEL_LAYOUT_ALLOWANCE = 4;
 const AGENT_TOOLTIP_TITLE_MAX_LENGTH = 80;
+interface TabProblems {
+  count: number;
+  hasError: boolean;
+}
+const emptyProblems = createStore<ProblemReport[]>(() => []);
+const TabProblemsContext = createContext<ReadonlyMap<string, TabProblems>>(new Map());
+
+function problemBadge(count: number) {
+  return count > 9 ? "9+" : String(count);
+}
+
 interface TabRailDensityInput {
   isCompact: boolean;
   rail: WorkspaceTabRailSurface;
@@ -160,6 +184,8 @@ const ThemedCopyX = withUnistyles(CopyX);
 const ThemedPencil = withUnistyles(Pencil);
 const ThemedPin = withUnistyles(Pin);
 const ThemedPlus = withUnistyles(Plus);
+const ThemedCode = withUnistyles(Code);
+const ThemedEye = withUnistyles(Eye);
 const ThemedColumns2 = withUnistyles(Columns2);
 const ThemedRows2 = withUnistyles(Rows2);
 const ThemedEllipsis = withUnistyles(Ellipsis);
@@ -470,6 +496,9 @@ function TabContextMenuItem({
 function tabKeyExtractor(tab: WorkspaceDesktopTabRowItem) {
   return `${tab.tab.key}:${tab.tab.kind}`;
 }
+function activeTabId(tabs: readonly WorkspaceDesktopTabRowItem[]) {
+  return tabs.find((item) => item.isActive)?.tab.tabId;
+}
 export interface WorkspaceDesktopTabRowItem {
   tab: WorkspaceTabDescriptor;
   isActive: boolean;
@@ -693,6 +722,7 @@ function TabHandleContent({
   hideIcon: boolean;
 }) {
   const { t } = useTranslation();
+  const problems = useContext(TabProblemsContext).get(tab.key);
   const tabHandleDataSet = useMemo(
     () => ({ statusBucket: presentation.statusBucket ?? "none" }),
     [presentation.statusBucket],
@@ -718,7 +748,7 @@ function TabHandleContent({
       ) : null}
       {showLabel && presentation.titleState !== "loading" ? (
         <Text
-          style={tabLabelStyle}
+          style={[tabLabelStyle, problems && styles.problemColor(problems.hasError)]}
           selectable={false}
           numberOfLines={1}
           ellipsizeMode={isFileLabel ? "clip" : "tail"}
@@ -726,6 +756,11 @@ function TabHandleContent({
           <WorkspaceTabInlineName tab={tab}>{presentation.label}</WorkspaceTabInlineName>
         </Text>
       ) : null}
+      {showLabel && problems && (
+        <Text style={[styles.problemBadge, styles.problemColor(problems.hasError)]}>
+          {problemBadge(problems.count)}
+        </Text>
+      )}
       {/* The dot is a laid-out sibling of the label, not an overlay, so a truncated label ends
               before it instead of running underneath it. */}
       {presentation.modified ? (
@@ -743,6 +778,72 @@ function TabHandleContent({
     </View>
   );
 }
+function EditorTabBorderJoins({
+  active,
+  rail,
+  hasPreviousTab,
+  hasNextTab,
+}: {
+  active: boolean;
+  rail: WorkspaceTabRailSurface;
+  hasPreviousTab: boolean;
+  hasNextTab: boolean;
+}) {
+  if (!active || rail !== "surface") return null;
+  return (
+    <>
+      {hasPreviousTab && (
+        <View
+          testID="tab-border-join-left"
+          pointerEvents="none"
+          style={[styles.tabBorderJoin, styles.tabBorderJoinLeft]}
+        >
+          <View style={[styles.tabBorderCurve, styles.tabBorderCurveLeft]} />
+        </View>
+      )}
+      {hasNextTab && (
+        <View
+          testID="tab-border-join-right"
+          pointerEvents="none"
+          style={[styles.tabBorderJoin, styles.tabBorderJoinRight]}
+        >
+          <View style={[styles.tabBorderCurve, styles.tabBorderCurveRight]} />
+        </View>
+      )}
+    </>
+  );
+}
+
+function TabPreviewToggle({
+  toggle,
+  showCloseButton,
+}: {
+  toggle: ReturnType<typeof usePreviewToggle>;
+  showCloseButton: boolean;
+}) {
+  const { t } = useTranslation();
+  if (!toggle) return null;
+  return (
+    <View pointerEvents="box-none" style={styles.tabPreviewToggle(showCloseButton)}>
+      <ToolbarButton
+        label={t(
+          toggle.destination === "preview"
+            ? "panels.file.editor.preview"
+            : "panels.file.editor.source",
+        )}
+        testID="file-preview-toggle"
+        onPress={toggle.activate}
+      >
+        {toggle.destination === "preview" ? (
+          <ThemedEye size={14} uniProps={extraMutedColorMapping} />
+        ) : (
+          <ThemedCode size={14} uniProps={extraMutedColorMapping} />
+        )}
+      </ToolbarButton>
+    </View>
+  );
+}
+
 function TabChip({
   serverId,
   workspaceId,
@@ -753,6 +854,7 @@ function TabChip({
   resolvedTabWidth,
   showLabel,
   showCloseButton,
+  previewToggle,
   rail,
   isCloseHovered,
   isClosingTab,
@@ -764,6 +866,8 @@ function TabChip({
   onNavigateTab,
   onCloseTab,
   dragHandleProps,
+  hasPreviousTab,
+  hasNextTab,
 }: {
   serverId: string;
   workspaceId: string;
@@ -774,6 +878,7 @@ function TabChip({
   resolvedTabWidth: number;
   showLabel: boolean;
   showCloseButton: boolean;
+  previewToggle: ReturnType<typeof usePreviewToggle>;
   /** The surface the row paints, so chip fills and their knockouts match the host. */
   rail: WorkspaceTabRailSurface;
   isCloseHovered: boolean;
@@ -786,6 +891,8 @@ function TabChip({
   onNavigateTab: (tabId: string) => void;
   onCloseTab: (tabId: string) => Promise<void> | void;
   dragHandleProps: DraggableListDragHandleProps | undefined;
+  hasPreviousTab: boolean;
+  hasNextTab: boolean;
 }) {
   const { closeButtonTestId, contextMenuTestId } = resolvedTab;
   const isRenaming = useIsTabRenaming(tab.key);
@@ -835,18 +942,12 @@ function TabChip({
       node.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
   }, [isActive, isFileLabel, resolvedTabWidth, middleClickRef]);
   const [hovered, setHovered] = useState(false);
-  // An active tab in a pane that does not have focus stays legible but quiet: it keeps the fill of
-  // a hovered chip and the muted label, so only one chip in the window reads as the live one.
   const isActiveFocused = isActive && isFocused;
   const isHovered = hovered || isCloseHovered;
   const isHighlighted = isActiveFocused || isHovered;
   const isFilled = isActive || isHovered;
-  const chipBackdrop: SurfaceBackdrop = resolveWorkspaceTabChipBackdrop({
-    rail,
-    isActiveFocused,
-    isFilled,
-  });
-  const showCloseControl = showCloseButton && (isHovered || isNative || isCompact || isClosingTab);
+  const chipBackdrop = resolveWorkspaceTabChipBackdrop({ rail, isActiveFocused, isFilled });
+  const showCloseControl = isFilled || isNative || isCompact || isClosingTab;
   const closeButtonDragBlockers = {
     onPointerDown: (event: { stopPropagation?: () => void }) => {
       event.stopPropagation?.();
@@ -858,10 +959,11 @@ function TabChip({
   const tabChipStyle = useCallback(
     () => [
       styles.tab,
-      isFileLabel && styles.fileTab(showCloseButton),
+      styles.tabTrailingPadding(showCloseButton, Boolean(previewToggle)),
       isDenseDesktopTabRail({ isCompact, rail }) && styles.tabDense,
       rail === "sidebar" && styles.explorerTab,
       isFilled && styles.tabFill(chipBackdrop),
+      rail === "surface" && styles.mainTab(isActive, isCompact),
       isDragging && ({ cursor: "grabbing" } as object),
       {
         minWidth: resolvedTabWidth,
@@ -872,12 +974,13 @@ function TabChip({
     [
       chipBackdrop,
       isDragging,
+      isActive,
       isFilled,
       resolvedTabWidth,
       rail,
       isCompact,
-      isFileLabel,
       showCloseButton,
+      previewToggle,
     ],
   );
   const handleTabPointerEnter = useCallback(() => {
@@ -936,22 +1039,23 @@ function TabChip({
     ),
     [contextMenuTestId, menuEntries, openWith.pages, openWith.trigger],
   );
-  if (rail === "sidebar" && isExplorerNavigationTarget(tab.target)) {
+  if (rail === "sidebar") {
     return (
       <View ref={middleClickRef}>
         <ExplorerActivityTab
           label={accessibilityLabel}
           selected={isActive}
-          focused={isFocused}
+          hasPreviousTab={hasPreviousTab}
           onPress={handleNavigateTab}
           testID={`workspace-tab-${testIdentity}`}
           menu={contextMenu}
+          dragHandleProps={dragHandleProps}
         >
           <WorkspaceTabIcon
             presentation={presentation}
-            active={isActiveFocused}
+            active={isActive}
             size={ICON_SIZE.md}
-            backdrop={chipBackdrop}
+            backdrop="surfaceSidebar"
           />
         </ExplorerActivityTab>
       </View>
@@ -1014,15 +1118,15 @@ function TabChip({
           </TooltipContent>
         </Tooltip>
 
+        <TabPreviewToggle toggle={previewToggle} showCloseButton={showCloseButton} />
         {showCloseButton ? (
           <View
             pointerEvents={showCloseControl ? "box-none" : "none"}
             style={[
-              styles.tabTrailingOverlay(isFileLabel),
+              styles.tabTrailingOverlay,
               showCloseControl ? styles.tabTrailingOverlayShown : styles.tabTrailingOverlayHidden,
             ]}
           >
-            <TrailingActionScrim backdrop={chipBackdrop} />
             <Pressable
               {...(closeButtonDragBlockers as object | undefined)}
               testID={closeButtonTestId}
@@ -1036,7 +1140,7 @@ function TabChip({
               style={styles.tabCloseButton}
             >
               {({ hovered: closeHovered, pressed }) => {
-                const highlighted = closeHovered || pressed;
+                const highlighted = closeHovered || pressed || isActiveFocused;
                 if (isClosingTab) {
                   return (
                     <ThemedLoadingSpinner
@@ -1058,6 +1162,12 @@ function TabChip({
 
         {contextMenu}
       </ContextMenu>
+      <EditorTabBorderJoins
+        active={isActive}
+        rail={rail}
+        hasPreviousTab={hasPreviousTab}
+        hasNextTab={hasNextTab}
+      />
     </View>
   );
 }
@@ -1118,6 +1228,44 @@ export function WorkspaceDesktopTabsRow(props: WorkspaceDesktopTabsRowProps) {
     </>
   );
 }
+function useTabProblems(
+  normalizedServerId: string,
+  normalizedWorkspaceId: string,
+  tabs: ResolvedWorkspaceDesktopTabsRowProps["tabs"],
+  iconOnly: boolean,
+) {
+  const client = useHostRuntimeClient(normalizedServerId);
+  const workspace = useWorkspace(normalizedServerId, normalizedWorkspaceId);
+  const root = workspace?.workspaceDirectory?.trim();
+  const reports = useStore(
+    !iconOnly && client && root
+      ? workspaceProblems(workspaceDocuments(client, root))
+      : emptyProblems,
+  );
+  return useMemo(() => {
+    const byPath = new Map<string, TabProblems>();
+    const byTab = new Map<string, TabProblems>();
+    if (!root || reports.length === 0) return byTab;
+    for (const { path, problems } of reports) {
+      const file = resolveWorkspaceFilePaths({ path, workspaceRoot: root });
+      if (!file) continue;
+      for (const { severity } of problems) {
+        if (severity !== 1 && severity !== 2) continue;
+        const summary = byPath.get(file.absolutePath) ?? { count: 0, hasError: false };
+        summary.count++;
+        summary.hasError ||= severity === 1;
+        byPath.set(file.absolutePath, summary);
+      }
+    }
+    for (const { tab } of tabs) {
+      if (tab.target.kind !== "file") continue;
+      const file = resolveWorkspaceFilePaths({ path: tab.target.path, workspaceRoot: root });
+      const summary = file && byPath.get(file.absolutePath);
+      if (summary) byTab.set(tab.key, summary);
+    }
+    return byTab;
+  }, [reports, root, tabs]);
+}
 function ResolvedWorkspaceDesktopTabsRow({
   host = "main",
   launchPurpose = "primary",
@@ -1158,6 +1306,13 @@ function ResolvedWorkspaceDesktopTabsRow({
   const { t } = useTranslation();
   const isCompact = useIsCompactFormFactor();
   const iconOnly = host === "explorer";
+  const previewToggle = usePreviewToggle(
+    normalizedServerId,
+    normalizedWorkspaceId,
+    activeTabId(tabs),
+  );
+
+  const tabProblems = useTabProblems(normalizedServerId, normalizedWorkspaceId, tabs, iconOnly);
   const newTabKeys = useShortcutKeys("workspace-tab-new");
   const [tabsContainerWidth, setTabsContainerWidth] = useState<number>(0);
   const tabsScrollRef = useRef<ScrollView>(null);
@@ -1174,7 +1329,7 @@ function ResolvedWorkspaceDesktopTabsRow({
     updateMeasuredWidth(setExitFocusModeWidth, event);
   }, []);
   const layoutMetrics = useMemo(() => {
-    const iconTabWidth = isCompact ? 44 : buttonControlHeight.xs;
+    const iconTabWidth = explorerActivityTabWidth(isCompact);
     return {
       rowHorizontalInset: 0,
       actionsReservedWidth: iconOnly
@@ -1186,14 +1341,16 @@ function ResolvedWorkspaceDesktopTabsRow({
               (showPaneSplitActions ? PANE_SPLIT_ACTIONS_RESERVED_WIDTH : 0) +
               (showPaneMaximizeAction ? PANE_MAXIMIZE_ACTION_RESERVED_WIDTH : 0),
           ),
-      rowPaddingHorizontal: TAB_ROW_PADDING_HORIZONTAL,
-      tabGap: TAB_CHIP_GAP,
+      rowPaddingHorizontal: iconOnly
+        ? EXPLORER_ACTIVITY_TAB_GAP / 2
+        : (TAB_BORDER_JOIN_GUTTER * (tabs.some(({ tab }) => tab.pinned) ? 2 : 1)) / 2,
+      tabGap: iconOnly ? EXPLORER_ACTIVITY_TAB_GAP : 0,
       minTabWidth: iconOnly ? iconTabWidth : TAB_MIN_WIDTH,
       maxTabWidth: iconOnly ? iconTabWidth : TAB_MAX_WIDTH,
       tabIconWidth: TAB_ICON_WIDTH,
       tabContentGap: TAB_CONTENT_GAP,
       tabHorizontalPadding: TAB_CHIP_HORIZONTAL_PADDING,
-      closeButtonWidth: iconOnly ? 0 : TAB_CLOSE_BUTTON_RESERVED_WIDTH,
+      closeButtonWidth: 0,
     };
   }, [
     exitFocusModeWidth,
@@ -1202,6 +1359,7 @@ function ResolvedWorkspaceDesktopTabsRow({
     showPaneSplitActions,
     iconOnly,
     isCompact,
+    tabs,
   ]);
   const panePanelKinds = useMemo(() => tabs.map(({ tab }) => tab.kind), [tabs]);
   const fallbackTabLabels = useMemo(
@@ -1242,9 +1400,14 @@ function ResolvedWorkspaceDesktopTabsRow({
           tab.presentation.titleState === "loading"
             ? getFallbackTabLabel(tab.tab, fallbackTabLabels)
             : tab.presentation.label;
-        return { key: tab.tab.key, label, modified: tab.presentation.modified };
+        const problems = tabProblems.get(tab.tab.key);
+        return {
+          key: tab.tab.key,
+          label: problems ? `${label}  ${problemBadge(problems.count)}` : label,
+          modified: tab.presentation.modified,
+        };
       }),
-    [fallbackTabLabels, tabs],
+    [fallbackTabLabels, tabProblems, tabs],
   );
   const tabLabelSignature = useMemo(() => workspaceTabLabelSignature(tabLabels), [tabLabels]);
   const currentTabLabelKeys = useMemo(() => new Set(tabLabels.map(({ key }) => key)), [tabLabels]);
@@ -1333,6 +1496,9 @@ function ResolvedWorkspaceDesktopTabsRow({
     () => (iconOnly ? displayedTabs : displayedTabs.filter((item) => !item.tab.pinned)),
     [displayedTabs, iconOnly],
   );
+  const visualTabs = useMemo(() => [...pinnedTabs, ...scrollingTabs], [pinnedTabs, scrollingTabs]);
+  const pinnedBoundaryActive = pinnedTabs.slice(-1).some((item) => item.isActive);
+  const activePreviewToggleWidth = Number(Boolean(previewToggle)) * TAB_PREVIEW_TOGGLE_WIDTH;
   const tabSizing = useMemo(
     () =>
       displayedTabs.map((item): WorkspaceTabSizing => {
@@ -1340,22 +1506,26 @@ function ResolvedWorkspaceDesktopTabsRow({
           return {
             kind: "fit",
             maxWidth: usesFileTabLabel(item.tab.target) ? FILE_TAB_MAX_WIDTH : TAB_MAX_WIDTH,
-            trailingWidth: PIN_MARKER_SIZE + TAB_CONTENT_GAP,
+            trailingWidth:
+              PIN_MARKER_SIZE + TAB_CONTENT_GAP + Number(item.isActive) * activePreviewToggleWidth,
           };
-        if (iconOnly || !usesFileTabLabel(item.tab.target)) return { kind: "shrink" };
+        if (iconOnly) return { kind: "shrink" };
         return {
           kind: "fit",
-          maxWidth: FILE_TAB_MAX_WIDTH,
-          trailingWidth: isCompact ? 0 : FILE_TAB_TRAILING_WIDTH,
+          maxWidth: usesFileTabLabel(item.tab.target) ? FILE_TAB_MAX_WIDTH : TAB_MAX_WIDTH,
+          trailingWidth: FILE_TAB_TRAILING_WIDTH + Number(item.isActive) * activePreviewToggleWidth,
         };
       }),
-    [displayedTabs, iconOnly, isCompact],
+    [displayedTabs, iconOnly, activePreviewToggleWidth],
   );
   const { layout } = useWorkspaceTabLayout({
     tabLabelWidths: trackSnapshot?.labelWidths ?? [],
     tabSizing,
     shrinkToFit: false,
-    viewportWidthOverride: tabsContainerWidth > 0 ? tabsContainerWidth : null,
+    viewportWidthOverride:
+      tabsContainerWidth > 0
+        ? Math.max(0, tabsContainerWidth - Number(pinnedBoundaryActive) * TAB_BORDER_JOIN_GUTTER)
+        : null,
     metrics: layoutMetrics,
     compact: isCompact,
   });
@@ -1426,6 +1596,7 @@ function ResolvedWorkspaceDesktopTabsRow({
             (displayedTabs.length > 1 || workspaceHasMultiplePanes === true)));
       const index = displayedTabs.findIndex((tab) => tab.tab.key === item.tab.key);
       const layoutItem = layout.items[index] ?? null;
+      const visualIndex = visualTabs.indexOf(item);
       const resolvedTabWidth = layoutItem?.width ?? 150;
       const showLabel = !iconOnly && (item.tab.pinned || (layoutItem?.showLabel ?? true));
       const showDropIndicatorBefore = activeDragTabId !== null && tabDropPreviewIndex === index;
@@ -1442,6 +1613,8 @@ function ResolvedWorkspaceDesktopTabsRow({
           isFocused={isFocused}
           isDragging={isActive}
           index={index}
+          hasPreviousTab={visualIndex > 0}
+          hasNextTab={visualIndex < visualTabs.length - 1}
           tabCount={displayedTabs.length}
           onCopyResumeCommand={onCopyResumeCommand}
           onCopyAgentId={onCopyAgentId}
@@ -1456,6 +1629,7 @@ function ResolvedWorkspaceDesktopTabsRow({
           resolvedTabWidth={resolvedTabWidth}
           showLabel={showLabel}
           showCloseButton={shouldShowCloseButton}
+          previewToggle={item.isActive ? previewToggle : undefined}
           rail={rail}
           setHoveredCloseTabKey={setHoveredCloseTabKey}
           onNavigateTab={onNavigateTab}
@@ -1469,10 +1643,12 @@ function ResolvedWorkspaceDesktopTabsRow({
     },
     [
       activeDragTabId,
+      previewToggle,
       iconOnly,
       isFocused,
       layout.closeButtonPolicy,
       layout.items,
+      visualTabs,
       normalizedServerId,
       normalizedWorkspaceId,
       onCloseOtherTabs,
@@ -1509,7 +1685,7 @@ function ResolvedWorkspaceDesktopTabsRow({
       style={[
         styles.tabsContainer,
         styles.tabsContainerDensity(isDenseDesktopTabRail({ isCompact, rail })),
-        onSidebar && styles.tabsContainerSidebar,
+        onSidebar ? styles.tabsContainerSidebar : styles.mainTabRail,
       ]}
       testID="workspace-tabs-row"
       dataSet={EDITOR_TABS_DATASET}
@@ -1536,7 +1712,7 @@ function ResolvedWorkspaceDesktopTabsRow({
         onLayout={handleExitFocusModeLayout}
       />
       {pinnedTabs.length > 0 && (
-        <View style={styles.pinnedTabs} testID="workspace-pinned-tabs">
+        <View style={styles.pinnedTabs(pinnedBoundaryActive)} testID="workspace-pinned-tabs">
           <SortableInlineList
             data={pinnedTabs}
             keyExtractor={tabKeyExtractor}
@@ -1557,7 +1733,7 @@ function ResolvedWorkspaceDesktopTabsRow({
           scrollEnabled={layout.requiresHorizontalScrollFallback}
           testID="workspace-tabs-scroll"
           style={tabsScrollStyle}
-          contentContainerStyle={styles.tabsContent}
+          contentContainerStyle={styles.tabsContent(iconOnly, pinnedTabs.length > 0)}
           showsHorizontalScrollIndicator={false}
           onLayout={tabScrollBoundary.onLayout}
           onContentSizeChange={tabScrollBoundary.onContentSizeChange}
@@ -1602,7 +1778,11 @@ function ResolvedWorkspaceDesktopTabsRow({
       ) : null}
     </View>
   );
-  return <RenderProfile id="WorkspaceDesktopTabsRow">{row}</RenderProfile>;
+  return (
+    <RenderProfile id="WorkspaceDesktopTabsRow">
+      <TabProblemsContext.Provider value={tabProblems}>{row}</TabProblemsContext.Provider>
+    </RenderProfile>
+  );
 }
 function ResolvedDesktopTabChip({
   serverId,
@@ -1611,6 +1791,8 @@ function ResolvedDesktopTabChip({
   isFocused,
   isDragging,
   index,
+  hasPreviousTab,
+  hasNextTab,
   tabCount,
   onCopyResumeCommand,
   onCopyAgentId,
@@ -1625,6 +1807,7 @@ function ResolvedDesktopTabChip({
   resolvedTabWidth,
   showLabel,
   showCloseButton,
+  previewToggle,
   rail,
   setHoveredCloseTabKey,
   onNavigateTab,
@@ -1640,6 +1823,8 @@ function ResolvedDesktopTabChip({
   isFocused: boolean;
   isDragging: boolean;
   index: number;
+  hasPreviousTab: boolean;
+  hasNextTab: boolean;
   tabCount: number;
   onCopyResumeCommand: (agentId: string) => Promise<void> | void;
   onCopyAgentId: (agentId: string) => Promise<void> | void;
@@ -1654,6 +1839,7 @@ function ResolvedDesktopTabChip({
   resolvedTabWidth: number;
   showLabel: boolean;
   showCloseButton: boolean;
+  previewToggle: ReturnType<typeof usePreviewToggle>;
   rail: WorkspaceTabRailSurface;
   setHoveredCloseTabKey: Dispatch<SetStateAction<string | null>>;
   onNavigateTab: (tabId: string) => void;
@@ -1713,7 +1899,7 @@ function ResolvedDesktopTabChip({
       ? formatAgentTooltipTitle(accessibilityLabel)
       : rawTooltipLabel;
   return (
-    <View style={styles.tabSlot}>
+    <View style={styles.tabSlot(rail)}>
       {showDropIndicatorBefore ? (
         <View style={[styles.tabDropIndicator, styles.tabDropIndicatorBefore]} />
       ) : null}
@@ -1727,6 +1913,7 @@ function ResolvedDesktopTabChip({
         resolvedTabWidth={resolvedTabWidth}
         showLabel={showLabel}
         showCloseButton={showCloseButton}
+        previewToggle={previewToggle}
         rail={rail}
         isCloseHovered={item.isCloseHovered}
         isClosingTab={item.isClosingTab}
@@ -1738,6 +1925,8 @@ function ResolvedDesktopTabChip({
         onNavigateTab={onNavigateTab}
         onCloseTab={onCloseTab}
         dragHandleProps={dragHandleProps}
+        hasPreviousTab={hasPreviousTab}
+        hasNextTab={hasNextTab}
       />
       {showDropIndicatorAfter ? (
         <View style={[styles.tabDropIndicator, styles.tabDropIndicatorAfter]} />
@@ -1755,8 +1944,11 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
     overflow: "visible",
   },
+  mainTabRail: {
+    boxShadow: `inset 0 1px ${theme.colors.border}, inset 0 -1px ${theme.colors.border}`,
+  },
   tabsContainerSidebar: {
-    backgroundColor: theme.colors.surfaceSidebar,
+    backgroundColor: "transparent",
   },
   tabsContainerDensity: (dense: boolean) => ({
     height: dense
@@ -1771,25 +1963,24 @@ const styles = StyleSheet.create((theme) => ({
     flex: 1,
     alignSelf: "stretch",
   },
-  pinnedTabs: {
+  pinnedTabs: (endsWithActiveTab: boolean) => ({
     flexDirection: "row",
     alignItems: "center",
     flexShrink: 0,
-    paddingLeft: TAB_ROW_PADDING_HORIZONTAL,
-    borderRightWidth: 1,
-    borderRightColor: theme.colors.border,
-  },
+    paddingRight: endsWithActiveTab ? TAB_BORDER_JOIN_GUTTER : 0,
+  }),
   tabsScrollFitContent: {
     flex: 1,
   },
   tabsScrollOverflow: {
     flex: 1,
   },
-  tabsContent: {
+  tabsContent: (iconOnly: boolean, followsPinnedTabs: boolean) => ({
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: TAB_ROW_PADDING_HORIZONTAL,
-  },
+    paddingLeft: iconOnly ? 0 : Number(followsPinnedTabs) * TAB_BORDER_JOIN_GUTTER,
+    paddingRight: iconOnly ? 0 : TAB_BORDER_JOIN_GUTTER,
+  }),
   exitFocusModeSlot: {
     alignSelf: "stretch",
     flexDirection: "row",
@@ -1805,20 +1996,70 @@ const styles = StyleSheet.create((theme) => ({
   tabFill: (backdrop: SurfaceBackdrop) => ({
     backgroundColor: theme.colors[backdrop],
   }),
-  fileTab: (showCloseButton: boolean) => ({
-    paddingRight: TAB_CHIP_HORIZONTAL_PADDING + (showCloseButton ? FILE_TAB_TRAILING_WIDTH : 0),
+  tabTrailingPadding: (showCloseButton: boolean, showPreviewToggle: boolean) => ({
+    paddingRight:
+      TAB_CHIP_HORIZONTAL_PADDING +
+      (showCloseButton ? FILE_TAB_TRAILING_WIDTH : 0) +
+      (showPreviewToggle ? TAB_PREVIEW_TOGGLE_WIDTH : 0),
   }),
+  mainTab: (active: boolean, compact: boolean) => ({
+    height: WORKSPACE_SECONDARY_HEADER_HEIGHT - (compact ? 0 : theme.spacing[1]),
+    borderRadius: 0,
+    borderTopLeftRadius: active ? theme.borderRadius.lg : 0,
+    borderTopRightRadius: active ? theme.borderRadius.lg : 0,
+    boxShadow: active
+      ? `inset 1px 0 ${theme.colors.border}, inset -1px 0 ${theme.colors.border}, inset 0 1px ${theme.colors.border}`
+      : `inset -1px 0 ${theme.colors.surface1}`,
+    backgroundColor: active ? theme.colors.surface0 : "transparent",
+  }),
+  tabBorderJoin: {
+    position: "absolute",
+    bottom: 0,
+    width: theme.borderRadius.lg + 1,
+    height: theme.borderRadius.lg + 1,
+    backgroundColor: theme.colors.surface0,
+    zIndex: 1,
+  },
+  tabBorderJoinLeft: {
+    right: "100%",
+    marginRight: -1,
+  },
+  tabBorderJoinRight: {
+    left: "100%",
+    marginLeft: -1,
+  },
+  tabBorderCurve: {
+    flex: 1,
+    borderColor: theme.colors.border,
+    borderBottomWidth: 1,
+  },
+  tabBorderCurveLeft: {
+    borderRightWidth: 1,
+    borderBottomRightRadius: theme.borderRadius.lg,
+  },
+  tabBorderCurveRight: {
+    borderLeftWidth: 1,
+    borderBottomLeftRadius: theme.borderRadius.lg,
+  },
+  problemColor: (hasError: boolean) => ({
+    color: hasError ? theme.colors.statusDanger : theme.colors.statusWarning,
+  }),
+  problemBadge: {
+    flexShrink: 0,
+    fontSize: theme.fontSize.chrome,
+    fontWeight: theme.fontWeight.normal,
+  },
   explorerTab: { paddingHorizontal: theme.spacing[1] },
   tabLabelPreview: { fontStyle: "italic" },
   tabPin: { flexShrink: 0, width: PIN_MARKER_SIZE, alignItems: "center", justifyContent: "center" },
   tabHoverFrame: {
     position: "relative",
   },
-  tabSlot: {
+  tabSlot: (rail: WorkspaceTabRailSurface) => ({
     position: "relative",
     overflow: "visible",
-    marginHorizontal: TAB_CHIP_GAP / 2,
-  },
+    marginRight: rail === "surface" ? 0 : EXPLORER_ACTIVITY_TAB_GAP,
+  }),
   tabHandle: {
     flexDirection: "row",
     alignItems: "center",
@@ -1834,8 +2075,6 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
     justifyContent: "center",
   },
-  // The chip box stops at the slot's padding box, so the gap between two chips runs from
-  // -TAB_CHIP_GAP to 0. Centre a TAB_DROP_INDICATOR_WIDTH pill in it.
   tabDropIndicator: {
     position: "absolute",
     top: theme.spacing[0.5],
@@ -1847,10 +2086,10 @@ const styles = StyleSheet.create((theme) => ({
     pointerEvents: "none",
   },
   tabDropIndicatorBefore: {
-    left: -TAB_CHIP_GAP / 2 - TAB_DROP_INDICATOR_WIDTH / 2,
+    left: -TAB_DROP_INDICATOR_WIDTH / 2,
   },
   tabDropIndicatorAfter: {
-    right: -TAB_CHIP_GAP / 2 - TAB_DROP_INDICATOR_WIDTH / 2,
+    right: -TAB_DROP_INDICATOR_WIDTH / 2,
   },
   fileTabLabel: { overflow: "hidden", textOverflow: "clip" },
   tabLabelMeasurements: {
@@ -1874,19 +2113,28 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.surface3,
     opacity: 0.9,
   },
-  tabTrailingOverlay: (isFileLabel: boolean) => ({
+  tabPreviewToggle: (showCloseButton: boolean) => ({
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    right: showCloseButton
+      ? FILE_TAB_TRAILING_WIDTH + TAB_CHIP_HORIZONTAL_PADDING
+      : TAB_CHIP_HORIZONTAL_PADDING,
+    justifyContent: "center",
+    zIndex: 2,
+  }),
+  tabTrailingOverlay: {
     position: "absolute",
     top: 0,
     right: 0,
     bottom: 0,
-    width: isFileLabel ? FILE_TAB_TRAILING_WIDTH + TAB_CHIP_HORIZONTAL_PADDING : 48,
+    width: FILE_TAB_TRAILING_WIDTH + TAB_CHIP_HORIZONTAL_PADDING,
     borderTopRightRadius: theme.borderRadius.base,
     borderBottomRightRadius: theme.borderRadius.base,
     alignItems: "center",
     justifyContent: "center",
     zIndex: 2,
-    overflow: "hidden",
-  }),
+  },
   tabTrailingOverlayShown: {
     opacity: 1,
   },

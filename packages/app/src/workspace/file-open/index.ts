@@ -5,6 +5,7 @@ export type OpenFileDisposition = "main" | "preferred" | "side";
 export interface WorkspaceFileLocation {
   path: string;
   lineStart?: number;
+  columnStart?: number;
   lineEnd?: number;
 }
 
@@ -28,10 +29,12 @@ export function normalizeWorkspaceFileLocation(
   }
 
   const lineStart = normalizeLineNumber(location.lineStart);
+  const columnStart = normalizeLineNumber(location.columnStart);
   const lineEnd = normalizeLineNumber(location.lineEnd);
   return {
     path,
     ...(lineStart ? { lineStart } : {}),
+    ...(lineStart && columnStart ? { columnStart } : {}),
     ...(lineStart && lineEnd && lineEnd >= lineStart ? { lineEnd } : {}),
   };
 }
@@ -41,7 +44,10 @@ export function workspaceFileLocationsEqual(
   right: WorkspaceFileLocation,
 ): boolean {
   return (
-    left.path === right.path && left.lineStart === right.lineStart && left.lineEnd === right.lineEnd
+    left.path === right.path &&
+    left.lineStart === right.lineStart &&
+    left.columnStart === right.columnStart &&
+    left.lineEnd === right.lineEnd
   );
 }
 
