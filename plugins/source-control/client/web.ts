@@ -2,7 +2,11 @@ import { Linking, Platform, Text, View } from "react-native";
 import { createElement, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import type { PluginTheme, RpcOutput } from "@mixer/plugin";
-import { useEditorSyntaxOptions, confirmDialog } from "@mixer/plugin/client/ui";
+import {
+  useEditorSyntaxOptions,
+  confirmDialog,
+  type WorkspaceFileDiagnostics,
+} from "@mixer/plugin/client/ui";
 import type { documentRpc } from "../shared/git.js";
 import { diffSelection, type DiffSelection } from "./diff-selection.js";
 import { diffTabSchema, type DiffTab } from "../shared/diff-tabs.js";
@@ -138,6 +142,7 @@ function editorAppearance(theme: PluginTheme) {
 export function MonacoDiffEditor(props: {
   path: string;
   data: RpcOutput<typeof documentRpc>;
+  diagnostics: WorkspaceFileDiagnostics | null;
   theme: PluginTheme;
   dirty: boolean;
   onChange(content: string): void;
@@ -161,6 +166,7 @@ export function MonacoDiffEditor(props: {
       type: "initialize",
       path: p.path,
       ...p.data,
+      diagnostics: p.diagnostics,
       ...editorAppearance(p.theme),
       ...syntaxOptionsRef.current,
     });
@@ -197,6 +203,9 @@ export function MonacoDiffEditor(props: {
   useEffect(() => {
     if (!latest.current.dirty) post({ type: "disk-update", ...latest.current.data });
   }, [props.data.revision, props.path]);
+  useEffect(() => {
+    post({ type: "diagnostics", diagnostics: props.diagnostics });
+  }, [props.diagnostics]);
   return createElement(
     View,
     { style: { flex: 1, minHeight: 0 } },

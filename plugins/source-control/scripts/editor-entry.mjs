@@ -1,5 +1,6 @@
 /* oxlint-disable import/no-unassigned-import -- Bootstrap modules register syntax providers. */
 import * as monaco from "monaco-editor/esm/vs/editor/editor.api.js";
+import "monaco-editor/esm/vs/editor/contrib/hover/browser/hoverContribution.js";
 import "monaco-editor/esm/vs/basic-languages/typescript/typescript.contribution.js";
 import "monaco-editor/esm/vs/basic-languages/javascript/javascript.contribution.js";
 import "monaco-editor/esm/vs/basic-languages/css/css.contribution.js";
@@ -38,6 +39,7 @@ let applyingDiskUpdate = false;
 let pinned = false;
 let latestAppearance;
 let pendingDiskUpdate;
+let latestDiagnostics;
 const send = (message) => parent.postMessage({ source: "source-control-monaco", ...message }, "*");
 const highlighter = createTextMateHighlighter();
 jsonDefaults.setModeConfiguration({ ...jsonDefaults.modeConfiguration, tokens: false });
@@ -115,9 +117,25 @@ function updateDisk(data) {
   }
   primeSyntax();
 }
+
+function renderDiagnostics() {
+  if (!models) return;
+  const model = models.modified;
+  const matches =
+    latestDiagnostics &&
+    model.getValue(monaco.editor.EndOfLinePreference.LF) ===
+      latestDiagnostics.content.replace(/\r\n?/g, "\n");
+  monaco.editor.setModelMarkers(model, "workspace-lsp", matches ? latestDiagnostics.markers : []);
+}
+
 window.addEventListener("message", (messageEvent) => {
   if (messageEvent.source !== parent || messageEvent.data?.source !== "source-control-host") return;
   const data = messageEvent.data;
+  if (data.type === "diagnostics") {
+    latestDiagnostics = data.diagnostics;
+    renderDiagnostics();
+    return;
+  }
   if (data.type === "saved") {
     baseline = data.revision;
     saving = false;
@@ -139,6 +157,7 @@ window.addEventListener("message", (messageEvent) => {
   }
   if (data.type !== "initialize" || loaded) return;
   loaded = true;
+  latestDiagnostics = data.diagnostics;
   latestAppearance = data;
   void initializeEditor(data).catch((error) =>
     send({ type: "error", message: error instanceof Error ? error.message : String(error) }),
@@ -202,8 +221,11 @@ async function initializeEditor(data) {
     modified: monaco.editor.createModel(data.modified, language),
   };
   editor.setModel(models);
+  editor.getModifiedEditor().updateOptions({ renderValidationDecorations: "on" });
+  renderDiagnostics();
   applyBracketColors(latestAppearance.bracketPairColorization);
   models.modified.onDidChangeContent(() => {
+    renderDiagnostics();
     if (applyingDiskUpdate) return;
     keepOpen();
     send({ type: "changed", content: models.modified.getValue() });

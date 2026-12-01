@@ -79,6 +79,7 @@ export class SharedLanguageSession {
   readonly frames = new Set<(method: string, params: unknown) => void>();
   private ready: Promise<unknown> | null = null;
   private versions = new Map<string, { version: number; content: string; languageId: string }>();
+  private diagnostics = new Map<string, { version: number; params: unknown }>();
   private incrementalSync = false;
   private synchronizationQueued = false;
   private rootUri = "";
@@ -129,6 +130,7 @@ export class SharedLanguageSession {
       if (this.connected && !connected) {
         this.generation++;
         this.ready = null;
+        for (const uri of this.diagnostics.keys()) this.clearDiagnostics(uri);
         this.versions.clear();
         if (this.recovery.kind === "restarting") this.recovery = { kind: "idle" };
       }
@@ -165,6 +167,8 @@ export class SharedLanguageSession {
         if (!diagnostics.success) return;
         const { version, ...value } = diagnostics.data;
         if (version !== undefined && version !== this.versions.get(value.uri)?.version) return;
+        const document = this.versions.get(value.uri);
+        if (document) this.diagnostics.set(value.uri, { version: document.version, params: value });
         this.broadcast(message.payload.method, value);
       } else this.broadcast(message.payload.method, message.payload.params);
     });
@@ -175,12 +179,22 @@ export class SharedLanguageSession {
     for (const frame of this.frames) frame(method, params);
   }
 
+  diagnosticsFor(uri: string, version: number): unknown {
+    const report = this.diagnostics.get(uri);
+    return report?.version === version ? report.params : undefined;
+  }
+
+  private clearDiagnostics(uri: string) {
+    this.diagnostics.delete(uri);
+    this.broadcast("textDocument/publishDiagnostics", { uri, diagnostics: [] });
+  }
+
   private restart() {
     if (this.disposed || this.recovery.kind === "failed") return;
     this.generation++;
     this.ready = null;
     for (const uri of this.versions.keys()) {
-      this.broadcast("textDocument/publishDiagnostics", { uri, diagnostics: [] });
+      this.clearDiagnostics(uri);
     }
     this.versions.clear();
     const now = Date.now();
@@ -328,6 +342,7 @@ export class SharedLanguageSession {
       active.add(uri);
       let previous = this.versions.get(uri);
       if (previous?.version === snapshot.version && previous.languageId === languageId) continue;
+      this.diagnostics.delete(uri);
       if (previous && previous.languageId !== languageId) {
         await this.send("textDocument/didClose", { textDocument: { uri } }, true);
         previous = undefined;
@@ -359,6 +374,7 @@ export class SharedLanguageSession {
         await this.send("textDocument/didClose", { textDocument: { uri } }, true);
         this.assertGeneration(generation);
         this.versions.delete(uri);
+        this.diagnostics.delete(uri);
       }
   }
 
@@ -410,7 +426,7 @@ export class SharedLanguageSession {
   }
 }
 
-function leaseLanguage(options: ConstructorParameters<typeof SharedLanguageSession>[0]) {
+export function leaseLanguage(options: ConstructorParameters<typeof SharedLanguageSession>[0]) {
   const { documents, language } = options;
   const key = `${options.workspaceId}:${language}:${options.provider?.revision ?? ""}`;
   let languages = sessions.get(documents);

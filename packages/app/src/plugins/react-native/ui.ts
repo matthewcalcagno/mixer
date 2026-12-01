@@ -23,6 +23,7 @@ export { Button } from "./button";
 export { Icon } from "../icons";
 export { FileIcon } from "./file-icon";
 export { useEditorSyntaxOptions } from "./editor-syntax";
+export { useWorkspaceFileDiagnostics } from "./editor-diagnostics";
 export { ActionMenu, ContextMenu } from "./context-menu";
 export { PaneHeader } from "@/components/ui/pane-content-toolbar";
 export { PaneHeaderAction } from "./pane-header-action";

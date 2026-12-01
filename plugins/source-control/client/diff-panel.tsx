@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Platform, Text, View } from "react-native";
 import { useRpc, type PluginWorkspacePanelProps } from "@mixer/plugin/client";
+import { useWorkspaceFileDiagnostics } from "@mixer/plugin/client/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { documentRpc, saveDocumentRpc, gitScopeKey, type GitScope } from "../shared/git.js";
 import type { DiffSelection } from "./diff-selection.js";
@@ -62,6 +63,12 @@ export function SourceControlDiffPanel({
     () => (contents.data && readOnly ? { ...contents.data, editable: false } : contents.data),
     [contents.data, readOnly],
   );
+  const diagnostics = useWorkspaceFileDiagnostics({
+    serverId: host.id,
+    workspaceId: "workspaceId" in scope && contents.data?.editable ? scope.workspaceId : null,
+    path: selection.path,
+    content: data?.modified ?? "",
+  });
   if (Platform.OS !== "web")
     return (
       <View style={{ padding: 16 }}>
@@ -88,6 +95,7 @@ export function SourceControlDiffPanel({
         <MonacoDiffEditor
           path={selection.path}
           data={data}
+          diagnostics={diagnostics}
           theme={theme}
           dirty={dirty}
           editorRef={editor}
