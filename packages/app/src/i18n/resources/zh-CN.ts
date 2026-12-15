@@ -2158,6 +2158,7 @@ export const zhCN: TranslationResources = {
       terminal: "终端",
       browser: "浏览器",
       editor: "编辑器",
+      linters: "代码检查",
       files: "文件",
       shortcuts: "快捷键",
       integrations: "集成",
@@ -2165,6 +2166,10 @@ export const zhCN: TranslationResources = {
       permissions: "权限",
       diagnostics: "诊断",
       about: "关于",
+    },
+    linters: {
+      eslintHint:
+        "检查包含 eslint.config 文件的项目。仅为可信的工作区启用此选项：ESLint 会在工作区主机上运行项目配置和插件。",
     },
     layout: en.settings.layout,
     editor: {

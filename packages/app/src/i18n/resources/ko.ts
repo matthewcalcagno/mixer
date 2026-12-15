@@ -2193,6 +2193,7 @@ export const ko: TranslationResources = {
       terminal: "터미널",
       browser: "브라우저",
       editor: "편집기",
+      linters: "린터",
       files: "파일",
       shortcuts: "단축키",
       integrations: "통합",
@@ -2200,6 +2201,10 @@ export const ko: TranslationResources = {
       permissions: "권한",
       diagnostics: "진단",
       about: "정보",
+    },
+    linters: {
+      eslintHint:
+        "eslint.config 파일이 있는 프로젝트의 파일을 검사합니다. ESLint는 작업 공간 호스트에서 프로젝트 설정과 플러그인을 실행하므로 신뢰할 수 있는 작업 공간에서만 사용하세요.",
     },
     layout: en.settings.layout,
     editor: {

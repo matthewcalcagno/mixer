@@ -15,6 +15,7 @@ describe("language server registry", () => {
     expect(catalog.map((provider) => provider.id)).toEqual([
       "typescript",
       "python",
+      "eslint",
       "gopls",
       "rust-analyzer",
       "clangd",

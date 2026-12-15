@@ -2231,6 +2231,7 @@ export const fr: TranslationResources = {
       terminal: "Terminal",
       browser: "Navigateur",
       editor: "Éditeur",
+      linters: "Analyse du code",
       files: "Fichiers",
       shortcuts: "Raccourcis",
       integrations: "Intégrations",
@@ -2238,6 +2239,10 @@ export const fr: TranslationResources = {
       permissions: "Autorisations",
       diagnostics: "Diagnostic",
       about: "À propos",
+    },
+    linters: {
+      eslintHint:
+        "Analyse les fichiers des projets qui possèdent un fichier eslint.config. Activez cette option uniquement pour les espaces de travail de confiance : ESLint exécute la configuration et les extensions du projet sur leur hôte.",
     },
     layout: en.settings.layout,
     editor: {

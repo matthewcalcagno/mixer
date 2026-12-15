@@ -82,9 +82,14 @@ export function gitErrorPresentation(error: Error): ErrorPresentation {
   return presentations.unknown;
 }
 
+function showFailureOutput(presentation: ErrorPresentation, requested: boolean) {
+  return requested && presentation.recovery === null && presentation.severity === "error";
+}
+
 type IdentityAction = Extract<RpcInput<typeof actionRpc>["action"], { kind: "configure-identity" }>;
 interface GitErrorNoticeProps {
   error: Error;
+  showOutputOnFailure: boolean;
   theme: PluginTheme;
   operationLabel: string;
   disabled: boolean;
@@ -100,6 +105,7 @@ interface GitErrorNoticeProps {
 
 export function GitErrorNotice({
   error,
+  showOutputOnFailure,
   theme,
   operationLabel,
   disabled,
@@ -113,7 +119,10 @@ export function GitErrorNotice({
   onConfigure,
 }: GitErrorNoticeProps) {
   const [dialog, setDialog] = useState<"output" | "identity" | null>(null);
+  const [acknowledgedError, setAcknowledgedError] = useState<Error | null>(null);
   const presentation = gitErrorPresentation(error);
+  const showFailureAlert =
+    showFailureOutput(presentation, showOutputOnFailure) && acknowledgedError !== error;
   const failure: GitFailure =
     error instanceof GitActionError ? error.failure : { message: error.message, conflict: false };
   const details = [failure.command, failure.message].filter(Boolean).join("\n\n");
@@ -124,12 +133,16 @@ export function GitErrorNotice({
     resetCopy();
     setDialog("output");
   }, [resetCopy]);
-  const closeDialog = useCallback(() => setDialog(null), []);
+  const closeDialog = useCallback(() => {
+    setAcknowledgedError(error);
+    setDialog(null);
+    resetCopy();
+  }, [error, resetCopy]);
   const copyDetails = useCallback(() => mutateCopy(), [mutateCopy]);
   const c = theme.colors;
-  let color = c.foreground;
-  if (presentation.severity === "error") color = c.statusDanger;
-  if (presentation.severity === "warning") color = c.statusWarning;
+  const color = { info: c.foreground, warning: c.statusWarning, error: c.statusDanger }[
+    presentation.severity
+  ];
   const operationConflict = presentation.recovery === "conflicts" && operationLabel;
   const title = operationConflict ? `${operationLabel} has conflicts` : presentation.title;
   const styles = useMemo(() => {
@@ -206,8 +219,13 @@ export function GitErrorNotice({
           View command output
         </Button>
       </View>
-      <Modal title="Git command output" open={dialog === "output"} onOpenChange={closeDialog}>
+      <Modal
+        title={showFailureAlert ? title : "Git command output"}
+        open={showFailureAlert || dialog === "output"}
+        onOpenChange={closeDialog}
+      >
         <Modal.Content>
+          {showFailureAlert && <Text style={styles.muted}>{presentation.description}</Text>}
           <ScrollView style={layout.output}>
             <Text selectable style={styles.text}>
               {details}

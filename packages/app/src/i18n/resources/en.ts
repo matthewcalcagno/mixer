@@ -2204,6 +2204,7 @@ export const en = {
       appearance: "Appearance",
       sidebar: "Sidebar",
       editor: "Editor",
+      linters: "Linters",
       files: "Files",
       terminal: "Terminal",
       browser: "Browser",
@@ -2213,6 +2214,10 @@ export const en = {
       permissions: "Permissions",
       diagnostics: "Diagnostics",
       about: "About",
+    },
+    linters: {
+      eslintHint:
+        "Check files in projects with an eslint.config file. Enable this only for workspaces you trust: ESLint runs project configuration and plugins on the workspace host.",
     },
     layout: {
       openInSidePane: {

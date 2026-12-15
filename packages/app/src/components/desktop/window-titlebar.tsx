@@ -1,11 +1,12 @@
 import { View } from "react-native";
-import { useCallback, useMemo } from "react";
+import { useCallback, useLayoutEffect, useMemo } from "react";
 import { router, usePathname } from "expo-router";
 import { Search, Settings } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { useIsCompactFormFactor } from "@/constants/layout";
-import { getIsElectron } from "@/constants/platform";
+import { getIsElectron, getIsElectronMac } from "@/constants/platform";
+import { updateDesktopWindowChrome } from "@/desktop/electron/window";
 import { useDesktopWindowTitle } from "@/desktop/window-title";
 import { TitlebarDragRegion } from "./titlebar-drag-region";
 import { ToolbarButton } from "@/components/ui/pane-content-toolbar";
@@ -41,6 +42,13 @@ export function useProjectTitlebarLabel(): string {
 
 export function DesktopWindowTitlebar({ visible }: { visible: boolean }) {
   const title = useProjectTitlebarLabel();
+  const hasSearch = title.length > 0;
+  useLayoutEffect(() => {
+    if (!getIsElectronMac()) return;
+    void updateDesktopWindowChrome({
+      trafficLightOffsetY: visible && hasSearch ? SPACING[2] / 2 : 0,
+    });
+  }, [hasSearch, visible]);
   const setCommandCenterOpen = useKeyboardShortcutsStore((state) => state.setCommandCenterOpen);
   const openSearch = useCallback(() => setCommandCenterOpen(true), [setCommandCenterOpen]);
   const { t } = useTranslation();
@@ -60,12 +68,9 @@ export function DesktopWindowTitlebar({ visible }: { visible: boolean }) {
   const openSettings = useCallback(() => router.push(buildSettingsRoute()), []);
   if (!visible) return <ApplicationHelpMenu />;
   return (
-    <View
-      style={[styles.bar, title.length > 0 && styles.barWithSearch]}
-      testID="desktop-window-titlebar"
-    >
+    <View style={[styles.bar, hasSearch && styles.barWithSearch]} testID="desktop-window-titlebar">
       <TitlebarDragRegion />
-      {title.length > 0 && (
+      {hasSearch && (
         <View pointerEvents="box-none" style={styles.titleFrame}>
           <Button
             variant="ghost"

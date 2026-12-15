@@ -371,6 +371,9 @@ export function SourceControlPanel({
     primaryLabel = commitOptions.find((option) => option.value === commitFlowOption)!.label;
   const gitError = state.error || commitFlowError || action.error || trash.error;
   const retryKind = remoteRetryKind(action.variables);
+  function showOutputOnFailure() {
+    return gitError === commitFlowError || (gitError === action.error && retryKind !== null);
+  }
   function retryRemote() {
     if (!retryKind) return;
     if (retryKind === "pull" || retryKind === "sync") void confirm({ kind: retryKind });
@@ -674,6 +677,7 @@ export function SourceControlPanel({
         {gitError && (
           <GitErrorNotice
             error={gitError}
+            showOutputOnFailure={showOutputOnFailure()}
             theme={theme}
             operationLabel={operationLabel}
             disabled={pending}

@@ -2215,6 +2215,7 @@ export const ru: TranslationResources = {
       terminal: "Терминал",
       browser: "Браузер",
       editor: "Редактор",
+      linters: "Линтеры",
       files: "Файлы",
       shortcuts: "Сочетания клавиш",
       integrations: "Интеграции",
@@ -2222,6 +2223,10 @@ export const ru: TranslationResources = {
       permissions: "Разрешения",
       diagnostics: "Диагностика",
       about: "О приложении",
+    },
+    linters: {
+      eslintHint:
+        "Проверяет файлы проектов с файлом eslint.config. Включайте только для доверенных рабочих пространств: ESLint запускает конфигурацию и плагины проекта на хосте рабочего пространства.",
     },
     layout: en.settings.layout,
     editor: {

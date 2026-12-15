@@ -481,6 +481,7 @@ export const SETTINGS_SECTION_SLUGS = [
   "terminal",
   "browser",
   "editor",
+  "linters",
   "files",
   "shortcuts",
   "integrations",

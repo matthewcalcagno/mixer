@@ -2216,6 +2216,7 @@ export const ptBR: TranslationResources = {
       terminal: "Terminal",
       browser: "Navegador",
       editor: "Editor",
+      linters: "Linters",
       files: "Arquivos",
       shortcuts: "Atalhos",
       integrations: "Integrações",
@@ -2223,6 +2224,10 @@ export const ptBR: TranslationResources = {
       permissions: "Permissões",
       diagnostics: "Diagnósticos",
       about: "Sobre",
+    },
+    linters: {
+      eslintHint:
+        "Verifica arquivos em projetos com um arquivo eslint.config. Ative apenas em espaços de trabalho confiáveis: o ESLint executa a configuração e os plugins do projeto no host do espaço de trabalho.",
     },
     layout: en.settings.layout,
     editor: {

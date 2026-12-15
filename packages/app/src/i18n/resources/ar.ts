@@ -2217,6 +2217,7 @@ export const ar: TranslationResources = {
       terminal: "الطرفية",
       browser: "المتصفح",
       editor: "المحرر",
+      linters: "أدوات فحص الشيفرة",
       files: "الملفات",
       shortcuts: "الاختصارات",
       integrations: "التكامل",
@@ -2224,6 +2225,10 @@ export const ar: TranslationResources = {
       permissions: "الأذونات",
       diagnostics: "التشخيص",
       about: "عن",
+    },
+    linters: {
+      eslintHint:
+        "يفحص الملفات في المشاريع التي تحتوي على ملف eslint.config. فعّله فقط لمساحات العمل التي تثق بها، إذ يشغّل ESLint إعدادات المشروع وإضافاته على مضيف مساحة العمل.",
     },
     layout: en.settings.layout,
     editor: {

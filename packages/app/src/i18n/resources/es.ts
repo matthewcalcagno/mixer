@@ -2231,6 +2231,7 @@ export const es: TranslationResources = {
       terminal: "Terminal",
       browser: "Navegador",
       editor: "Editor",
+      linters: "Linters",
       files: "Archivos",
       shortcuts: "Atajos",
       integrations: "Integraciones",
@@ -2238,6 +2239,10 @@ export const es: TranslationResources = {
       permissions: "Permisos",
       diagnostics: "Diagnóstico",
       about: "Acerca de",
+    },
+    linters: {
+      eslintHint:
+        "Analiza archivos en proyectos con un archivo eslint.config. Actívalo solo en espacios de trabajo de confianza: ESLint ejecuta la configuración y los plugins del proyecto en el host del espacio de trabajo.",
     },
     layout: en.settings.layout,
     editor: {

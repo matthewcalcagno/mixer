@@ -19,6 +19,83 @@ const completions = z.union([
 ]);
 
 describe("workspace language services", () => {
+  it("reports bundled ESLint diagnostics for unsaved JavaScript and clears them after edits", async () => {
+    const root = await realpath(await mkdtemp(path.join(tmpdir(), "mixer-eslint-")));
+    const file = path.join(root, "index.js");
+    const uri = pathToFileURL(file).href;
+    const reports: unknown[] = [];
+    const session = new WorkspaceLanguageSession({
+      getWorkspaceRoot: async () => root,
+      emit({ payload }) {
+        if (payload.method === "textDocument/publishDiagnostics") reports.push(payload.params);
+      },
+      logger: pino({ level: "silent" }),
+    });
+    const request = (
+      method: WorkspaceLanguageRequest["method"],
+      params: unknown,
+      notification = false,
+    ) =>
+      session.request({
+        type: "workspace.language.query.request",
+        requestId: method,
+        workspaceId: "workspace",
+        language: "eslint",
+        channelId: "editor",
+        method,
+        params,
+        notification,
+      });
+    try {
+      await writeFile(file, "export const value = 1;\n");
+      await writeFile(
+        path.join(root, "eslint.config.mjs"),
+        'export default [{ rules: { "no-unused-vars": "error" } }];\n',
+      );
+      await request("initialize", {});
+      await request(
+        "textDocument/didOpen",
+        {
+          textDocument: { uri, languageId: "javascript", version: 1, text: "const unused = 1;\n" },
+        },
+        true,
+      );
+      await expect
+        .poll(() => reports.at(-1), { timeout: 5000 })
+        .toEqual({
+          uri,
+          version: 1,
+          diagnostics: [
+            {
+              source: "ESLint",
+              code: "no-unused-vars",
+              severity: 1,
+              message: "'unused' is assigned a value but never used.",
+              range: { start: { line: 0, character: 6 }, end: { line: 0, character: 12 } },
+            },
+          ],
+        });
+      await request(
+        "textDocument/didChange",
+        {
+          textDocument: { uri, version: 2 },
+          contentChanges: [{ text: "export const unused = 1;\n" }],
+        },
+        true,
+      );
+      await expect
+        .poll(() => reports.at(-1), { timeout: 5000 })
+        .toEqual({
+          uri,
+          version: 2,
+          diagnostics: [],
+        });
+    } finally {
+      await session.dispose();
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 15_000);
+
   it.runIf(process.platform !== "win32")(
     "reaps a language server's helper process when the wrapper crashes",
     async () => {

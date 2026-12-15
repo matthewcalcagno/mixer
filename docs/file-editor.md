@@ -180,6 +180,13 @@ keep the existing TypeScript/Python integration. The registry, not renderer inpu
 owns executable paths, arguments, environment, initialization options, and settings.
 Plugins can contribute [language servers](plugins.md#language-server-contributions).
 
+Settings → Linters enables bundled ESLint for JavaScript and TypeScript. It is
+off by default because enabling it runs the project's ESLint config and plugins
+on the workspace host. ESLint uses the nearest flat config (`eslint.config.*`);
+projects without one produce no ESLint diagnostics. The project still needs its
+config's parser and plugin dependencies. ESLint checks unsaved text alongside
+TypeScript diagnostics and clears its own markers when disabled.
+
 Language servers
 resolve project configuration, imports, and dependencies against that workspace,
 including unsaved documents from its other editor tabs. Opening an editor does not

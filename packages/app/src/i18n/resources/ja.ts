@@ -2205,6 +2205,7 @@ export const ja: TranslationResources = {
       terminal: "ターミナル",
       browser: "ブラウザ",
       editor: "エディター",
+      linters: "リンター",
       files: "ファイル",
       shortcuts: "ショートカット",
       integrations: "連携",
@@ -2212,6 +2213,10 @@ export const ja: TranslationResources = {
       permissions: "権限",
       diagnostics: "診断",
       about: "アプリ情報",
+    },
+    linters: {
+      eslintHint:
+        "eslint.config ファイルがあるプロジェクトのファイルを検査します。ESLint はワークスペースのホスト上でプロジェクトの設定とプラグインを実行するため、信頼できるワークスペースでのみ有効にしてください。",
     },
     layout: en.settings.layout,
     editor: {

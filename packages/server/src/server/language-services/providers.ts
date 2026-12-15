@@ -2,6 +2,8 @@
 /// <reference path="../../executable-resolution/which.d.ts" />
 import path from "node:path";
 import { createHash } from "node:crypto";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 import {
   BUILTIN_LANGUAGE_DOCUMENTS,
   type LanguageServerRegistration,
@@ -11,6 +13,7 @@ import { findExecutableWithoutProbing } from "../../executable-resolution/execut
 import { languageServerPackageRoot } from "./runtime.js";
 
 export function builtinLanguageServers(): LanguageServerRegistration[] {
+  const source = import.meta.url.endsWith(".ts");
   return [
     {
       id: "typescript",
@@ -59,6 +62,18 @@ export function builtinLanguageServers(): LanguageServerRegistration[] {
           },
         },
       },
+    },
+    {
+      id: "eslint",
+      label: "ESLint",
+      documents: BUILTIN_LANGUAGE_DOCUMENTS.typescript,
+      command: [
+        process.execPath,
+        "--max-old-space-size=512",
+        ...(source ? ["--require", createRequire(import.meta.url).resolve("tsx/cjs")] : []),
+        fileURLToPath(new URL(source ? "eslint-server.cts" : "eslint-server.cjs", import.meta.url)),
+      ],
+      env: { ELECTRON_RUN_AS_NODE: "1" },
     },
     {
       id: "gopls",
