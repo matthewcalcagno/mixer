@@ -572,7 +572,7 @@
     },
     "packages/extension-github/src/publication.ts": {
       "upstreamSha256": "07eb13fb334a7a947a605d6e9bea0f81aed0d975a3cbab80b1aca6603c7a5cdc",
-      "importedSha256": "8c3707f375d34de6978d025dd6cf3cc43bb2b874b1184ec6eafe7a67f03f622b"
+      "importedSha256": "2588d41fae4ab75058e62e7b6d548a94a3065f28d41573d140e7be70e22cd7b4"
     },
     "packages/extension-github/src/review-replies.test.ts": {
       "upstreamSha256": "b7a893dfdb6984454cc5a5e28b5ad772e3755e582abd4df23dcbe8aeb6a25667",

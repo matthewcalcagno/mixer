@@ -12,6 +12,15 @@ export function adaptGitHubReviewPublication(file, text) {
     );
     replace("const guardGh = () => {", `${reviewGuard}\nconst guardGh = () => {`);
     replace(
+      "  const command = args[1];\n  const ensureRepository = () => {",
+      `  const command = args[1];
+  if (group === "mixer-resolve-review-thread") {
+    resolveOwnedReviewThread(capability);
+    return { capability, deduplicated: true };
+  }
+  const ensureRepository = () => {`,
+    );
+    replace(
       "      const match = /^repos",
       `      const review = guardReviewApi(capability, method, endpoint);
       if (review) return review;
@@ -227,4 +236,52 @@ const guardReviewApi = (capability, method, endpoint) => {
   fs.writeFileSync(bodyFile, JSON.stringify(body), { mode: 0o600 });
   args.splice(0, args.length, ...retained, "--input", bodyFile);
   return { capability, post: id ? "review-submit" : body.event === undefined ? "review-create" : undefined, bodyFile };
+};
+const resolveOwnedReviewThread = (capability) => {
+  const threadId = args[1];
+  const login = capability.authenticatedLogin?.toLowerCase();
+  const head = capability.activatedRemoteSha;
+  if (args.length !== 2 || !/^[A-Za-z0-9_+=/-]+$/.test(threadId ?? "") || !login || !capability.prNumber || !/^[0-9a-f]{40}$/.test(head ?? "")) {
+    throw new Error("Mixer Automations thread resolution requires one thread ID and an attested pull request, account, and head");
+  }
+  const [owner, name] = capability.repository.split("/");
+  const graphql = (query, fields) => {
+    const result = run("gh", ["api", "graphql", "-f", "query=" + query, ...fields], { capture: true });
+    if (result.status !== 0) throw new Error("GitHub review-thread operation failed: " + result.stderr.trim());
+    const response = JSON.parse(result.stdout);
+    if (response.errors?.length || !response.data) throw new Error("GitHub returned incomplete review-thread data");
+    return response.data;
+  };
+  const readThread = () => {
+    let cursor;
+    for (let page = 0; page < 100; page++) {
+      const { repository, viewer } = graphql(
+        "query($owner:String!,$name:String!,$number:Int!,$cursor:String){viewer{login} repository(owner:$owner,name:$name){pullRequest(number:$number){state isDraft headRefOid reviewThreads(first:100,after:$cursor){pageInfo{hasNextPage endCursor} nodes{id isResolved comments(first:1){nodes{author{login} replyTo{id}}}}}}}}",
+        ["-f", "owner=" + owner, "-f", "name=" + name, "-F", "number=" + capability.prNumber, ...(cursor ? ["-f", "cursor=" + cursor] : [])],
+      );
+      const pull = repository?.pullRequest;
+      if (viewer?.login?.toLowerCase() !== login || pull?.state !== "OPEN" || pull.isDraft || pull.headRefOid !== head) {
+        throw new Error("Mixer Automations thread resolution rejected changed account, head, or ineligible pull request");
+      }
+      const threads = pull.reviewThreads;
+      const thread = threads.nodes.find(node => node?.id === threadId);
+      if (thread) {
+        const root = thread.comments.nodes[0];
+        if (root?.replyTo !== null || root.author?.login?.toLowerCase() !== login) throw new Error("Mixer Automations thread resolution requires ownership of the root comment");
+        return thread;
+      }
+      if (!threads.pageInfo.hasNextPage) break;
+      if (!threads.pageInfo.endCursor || threads.pageInfo.endCursor === cursor) break;
+      cursor = threads.pageInfo.endCursor;
+    }
+    throw new Error("Mixer Automations could not establish thread membership in this pull request");
+  };
+  if (readThread().isResolved) return;
+  try {
+    graphql("mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{id}}}", ["-f", "id=" + threadId]);
+  } catch (error) {
+    if (readThread().isResolved) return;
+    throw error;
+  }
+  if (!readThread().isResolved) throw new Error("Mixer Automations could not confirm thread resolution");
 };`;
