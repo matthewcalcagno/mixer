@@ -271,6 +271,14 @@ export const ja: TranslationResources = {
     },
   },
   agentPanel: {
+    runningCommands: {
+      count: "実行中のコマンド {{count}} 件",
+      elapsed: "{{seconds}} 秒",
+      stop: "停止",
+      stopping: "停止中…",
+      stopLabel: "{{command}} を停止",
+      stopFailed: "コマンドを停止できませんでした。",
+    },
     states: {
       notFound: "エージェントが見つかりません",
       failedToLoad: "エージェントの読み込みに失敗しました",

@@ -668,6 +668,8 @@ export interface AgentUsageSession {
 }
 
 export interface AgentSession {
+  listRunningCommands?(): Promise<import("@mixer/protocol/messages").RunningCommand[]>;
+  stopRunningCommand?(commandId: string): Promise<void>;
   usageSession?(): AgentUsageSession | null;
   readonly provider: AgentProvider;
   readonly id: string | null;

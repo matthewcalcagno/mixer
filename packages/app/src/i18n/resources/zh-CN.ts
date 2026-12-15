@@ -268,6 +268,14 @@ export const zhCN: TranslationResources = {
     },
   },
   agentPanel: {
+    runningCommands: {
+      count: "{{count}} 条命令正在运行",
+      elapsed: "{{seconds}} 秒",
+      stop: "停止",
+      stopping: "正在停止…",
+      stopLabel: "停止 {{command}}",
+      stopFailed: "无法停止命令。",
+    },
     states: {
       notFound: "未找到 Agent",
       failedToLoad: "加载 Agent 失败",

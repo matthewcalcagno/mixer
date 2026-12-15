@@ -3618,6 +3618,37 @@ export class DaemonClient {
     return payload;
   }
 
+  async listRunningCommands(agentId: string) {
+    const requestId = this.createRequestId();
+    const payload = await this.sendRequest({
+      requestId,
+      message: { type: "agent.commands.list.request", requestId, agentId },
+      timeout: 5_000,
+      options: { skipQueue: true },
+      select: (response) =>
+        response.type === "agent.commands.list.response" && response.payload.requestId === requestId
+          ? response.payload
+          : null,
+    });
+    if (payload.error) throw new Error(payload.error);
+    return payload.commands;
+  }
+
+  async stopRunningCommand(agentId: string, commandId: string): Promise<void> {
+    const requestId = this.createRequestId();
+    const payload = await this.sendRequest({
+      requestId,
+      message: { type: "agent.commands.stop.request", requestId, agentId, commandId },
+      timeout: 5_000,
+      options: { skipQueue: true },
+      select: (response) =>
+        response.type === "agent.commands.stop.response" && response.payload.requestId === requestId
+          ? response.payload
+          : null,
+    });
+    if (payload.error) throw new Error(payload.error);
+  }
+
   async fetchProviderSubagentTimeline(
     parentAgentId: string,
     subagentId: string,

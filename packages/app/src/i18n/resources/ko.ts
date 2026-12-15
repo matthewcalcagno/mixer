@@ -268,6 +268,14 @@ export const ko: TranslationResources = {
     },
   },
   agentPanel: {
+    runningCommands: {
+      count: "실행 중인 명령 {{count}}개",
+      elapsed: "{{seconds}}초",
+      stop: "중지",
+      stopping: "중지 중…",
+      stopLabel: "{{command}} 중지",
+      stopFailed: "명령을 중지하지 못했습니다.",
+    },
     states: {
       notFound: "에이전트를 찾을 수 없습니다",
       failedToLoad: "에이전트를 불러오지 못했습니다",

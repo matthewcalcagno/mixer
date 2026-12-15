@@ -272,6 +272,14 @@ export const fr: TranslationResources = {
     },
   },
   agentPanel: {
+    runningCommands: {
+      count: "{{count}} commandes en cours",
+      elapsed: "{{seconds}} s",
+      stop: "Arrêter",
+      stopping: "Arrêt en cours…",
+      stopLabel: "Arrêter {{command}}",
+      stopFailed: "Impossible d’arrêter la commande.",
+    },
     states: {
       notFound: "Agent introuvable",
       failedToLoad: "Impossible de charger l’agent",

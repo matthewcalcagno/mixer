@@ -724,7 +724,12 @@ test("Claude runtime safety protects silent shells, monitors and pending complet
     ],
   });
   expect(safety.canStopRuntime()).toBe(false);
+  expect(safety.listRunningCommands()).toEqual([
+    { id: "quiet-shell", command: "sleep 7200", startedAt: expect.any(Number), canStop: true },
+    { id: "monitor", command: "watch build", startedAt: expect.any(Number), canStop: true },
+  ]);
   observe({ type: "system", subtype: "background_tasks_changed", tasks: [] });
+  expect(safety.listRunningCommands()).toEqual([]);
   expect(safety.canStopRuntime()).toBe(false);
   for (const task_id of ["quiet-shell", "monitor"])
     observe({ type: "system", subtype: "task_notification", task_id });
@@ -770,6 +775,7 @@ test("Claude session runtime safety observes pumped background work and autonomo
     connected = resolve;
   });
   // The SDK Query is injected through the production adapter's existing launch port.
+  const stoppedTasks: string[] = [];
   const query = {
     next: () => pump.next(),
     return: async () => {
@@ -778,6 +784,9 @@ test("Claude session runtime safety observes pumped background work and autonomo
     },
     close: end,
     interrupt: async () => {},
+    stopTask: async (id: string) => {
+      stoppedTasks.push(id);
+    },
     setPermissionMode: async () => {},
     setModel: async () => {},
     supportedModels: async () => [],
@@ -823,7 +832,14 @@ test("Claude session runtime safety observes pumped background work and autonomo
       tasks: [{ task_id: "monitor", task_type: "local_bash", description: "quiet monitor" }],
     });
     expect(await session.canStopRuntime!()).toBe(false);
+    expect(await session.listRunningCommands!()).toEqual([
+      { id: "monitor", command: "quiet monitor", startedAt: expect.any(Number), canStop: true },
+    ]);
+    await expect(session.stopRunningCommand!("other")).rejects.toThrow("no longer running");
+    await session.stopRunningCommand!("monitor");
+    expect(stoppedTasks).toEqual(["monitor"]);
     await push({ type: "system", subtype: "background_tasks_changed", tasks: [] });
+    expect(await session.listRunningCommands!()).toEqual([]);
     expect(await session.canStopRuntime!()).toBe(false);
     await push({
       type: "system",

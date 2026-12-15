@@ -124,6 +124,37 @@ export class OpenCodeV2Session implements AgentSession {
   private get client() {
     return this.connection.client;
   }
+
+  async listRunningCommands() {
+    if (this.closed || this.exited) return [];
+    const client = this.client;
+    const { data } = await client.shell.list(
+      { location: this.info.location },
+      { signal: AbortSignal.any([this.abort.signal, AbortSignal.timeout(3_000)]) },
+    );
+    if (client !== this.client || this.closed || this.exited) return [];
+    // Shell listings are directory-wide, including commands run by other sessions.
+    return data
+      .filter((shell) => shell.status === "running" && shell.metadata?.sessionID === this.id)
+      .map((shell) => ({
+        id: shell.id,
+        command: shell.command,
+        startedAt: shell.time.started,
+        canStop: true,
+      }));
+  }
+
+  async stopRunningCommand(commandId: string): Promise<void> {
+    const client = this.client;
+    const running = await this.listRunningCommands();
+    if (client !== this.client || this.closed || !running.some(({ id }) => id === commandId)) {
+      throw new Error("This OpenCode command is no longer running");
+    }
+    await client.shell.remove(
+      { id: commandId, location: this.info.location },
+      { signal: AbortSignal.any([this.abort.signal, AbortSignal.timeout(3_000)]) },
+    );
+  }
   async initialize(environment?: Record<string, string>) {
     // OpenCode replaces the whole local shell environment, rather than overlaying it.
     this.launchEnv = environment;

@@ -270,6 +270,14 @@ export const ptBR: TranslationResources = {
     },
   },
   agentPanel: {
+    runningCommands: {
+      count: "{{count}} comandos em execução",
+      elapsed: "{{seconds}} s",
+      stop: "Parar",
+      stopping: "Parando…",
+      stopLabel: "Parar {{command}}",
+      stopFailed: "Não foi possível parar o comando.",
+    },
     states: {
       notFound: "Agente não encontrado",
       failedToLoad: "Falha ao carregar agente",

@@ -271,6 +271,14 @@ export const ru: TranslationResources = {
     },
   },
   agentPanel: {
+    runningCommands: {
+      count: "Выполняется команд: {{count}}",
+      elapsed: "{{seconds}} с",
+      stop: "Остановить",
+      stopping: "Остановка…",
+      stopLabel: "Остановить {{command}}",
+      stopFailed: "Не удалось остановить команду.",
+    },
     states: {
       notFound: "Агент не найден",
       failedToLoad: "Не удалось загрузить агента",

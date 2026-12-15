@@ -271,6 +271,14 @@ export const es: TranslationResources = {
     },
   },
   agentPanel: {
+    runningCommands: {
+      count: "{{count}} comandos en ejecución",
+      elapsed: "{{seconds}} s",
+      stop: "Detener",
+      stopping: "Deteniendo…",
+      stopLabel: "Detener {{command}}",
+      stopFailed: "No se pudo detener el comando.",
+    },
     states: {
       notFound: "Agentno encontrado",
       failedToLoad: "No se pudo cargar el agente",

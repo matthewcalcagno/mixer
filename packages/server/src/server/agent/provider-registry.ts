@@ -470,6 +470,8 @@ export function wrapSessionProvider(provider: AgentProvider, inner: AgentSession
     interrupt: () => inner.interrupt(),
     close: () => inner.close(),
     canStopRuntime: inner.canStopRuntime?.bind(inner),
+    listRunningCommands: inner.listRunningCommands?.bind(inner),
+    stopRunningCommand: inner.stopRunningCommand?.bind(inner),
     listCommands: inner.listCommands?.bind(inner),
     setModel: inner.setModel?.bind(inner),
     setThinkingOption: inner.setThinkingOption?.bind(inner),

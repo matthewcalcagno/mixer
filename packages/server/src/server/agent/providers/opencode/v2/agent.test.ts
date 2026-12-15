@@ -7,6 +7,49 @@ import { OpenCodeV2AgentClient } from "./agent.js";
 import { V2Harness } from "../test-utils/v2-harness.js";
 import type { V2Api } from "./api.js";
 
+test("OpenCode lists and stops only the running shells owned by this session", async () => {
+  const harness = new V2Harness();
+  const client = new OpenCodeV2AgentClient({
+    logger: createTestLogger(),
+    runtime: harness.runtime,
+  });
+  const session = await client.createSession({ provider: "opencode", cwd: "/tmp/project" });
+  try {
+    const shell = {
+      status: "running" as const,
+      cwd: "/tmp/project",
+      shell: "sh",
+      file: "/tmp/out",
+      time: { started: 100 },
+    };
+    let shells = [
+      { ...shell, id: "first", command: "sleep 600", metadata: { sessionID: session.id } },
+      { ...shell, id: "second", command: "sleep 601", metadata: { sessionID: session.id } },
+      { ...shell, id: "other", command: "sleep 602", metadata: { sessionID: "another-session" } },
+    ];
+    harness.api.shell.list = async () => ({
+      location: { directory: "/tmp/project" },
+      data: shells,
+    });
+    harness.api.shell.remove = async ({ id }) => {
+      shells = shells.filter((item) => item.id !== id);
+    };
+    expect(await session.listRunningCommands!()).toEqual([
+      { id: "first", command: "sleep 600", startedAt: 100, canStop: true },
+      { id: "second", command: "sleep 601", startedAt: 100, canStop: true },
+    ]);
+    await expect(session.stopRunningCommand!("other")).rejects.toThrow("no longer running");
+    await session.stopRunningCommand!("first");
+    expect(await session.listRunningCommands!()).toEqual([
+      { id: "second", command: "sleep 601", startedAt: 100, canStop: true },
+    ]);
+    expect(shells.map(({ id }) => id)).toEqual(["second", "other"]);
+  } finally {
+    await session.close();
+    await client.shutdown();
+  }
+});
+
 function terminalEvents(events: AgentStreamEvent[]) {
   return events.filter(
     (event) =>

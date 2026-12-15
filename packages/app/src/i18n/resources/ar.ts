@@ -268,6 +268,14 @@ export const ar: TranslationResources = {
     },
   },
   agentPanel: {
+    runningCommands: {
+      count: "{{count}} أوامر قيد التشغيل",
+      elapsed: "{{seconds}} ث",
+      stop: "إيقاف",
+      stopping: "جارٍ الإيقاف…",
+      stopLabel: "إيقاف {{command}}",
+      stopFailed: "تعذر إيقاف الأمر.",
+    },
     states: {
       notFound: "لم يتم العثور على Agent",
       failedToLoad: "فشل تحميل الوكيل",

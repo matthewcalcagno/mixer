@@ -2644,6 +2644,49 @@ export class Session {
         return undefined;
     }
   }
+  private async handleRunningCommandRequest(
+    msg: Extract<
+      SessionInboundMessage,
+      { type: "agent.commands.list.request" | "agent.commands.stop.request" }
+    >,
+    source?: object,
+  ): Promise<void> {
+    switch (msg.type) {
+      case "agent.commands.list.request": {
+        const { requestId, agentId } = msg;
+        try {
+          const commands = await this.agentManager.listRunningCommands(agentId);
+          this.emitForSource(
+            { type: "agent.commands.list.response", payload: { requestId, commands, error: null } },
+            source,
+          );
+        } catch (error) {
+          this.emitForSource(
+            {
+              type: "agent.commands.list.response",
+              payload: { requestId, commands: [], error: String(error) },
+            },
+            source,
+          );
+        }
+        return;
+      }
+      case "agent.commands.stop.request": {
+        const { requestId, agentId, commandId } = msg;
+        let error: string | null = null;
+        try {
+          await this.agentManager.stopRunningCommand(agentId, commandId);
+        } catch (cause) {
+          error = String(cause);
+        }
+        this.emitForSource(
+          { type: "agent.commands.stop.response", payload: { requestId, error } },
+          source,
+        );
+        return;
+      }
+    }
+  }
   private dispatchAgentTimelineMessage(
     msg: SessionInboundMessage,
     source?: object,
@@ -2657,6 +2700,9 @@ export class Session {
         return this.handleAgentTimelineSearchRequest(msg, source);
       case "agent.timeline.list_prompts.request":
         return this.handleAgentTimelineListPromptsRequest(msg, source);
+      case "agent.commands.list.request":
+      case "agent.commands.stop.request":
+        return this.handleRunningCommandRequest(msg, source);
       case "agent.provider_subagents.list.request":
         return this.handleProviderSubagentListRequest(msg);
       case "agent.provider_subagents.timeline.get.request":

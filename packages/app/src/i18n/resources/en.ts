@@ -264,6 +264,14 @@ export const en = {
     },
   },
   agentPanel: {
+    runningCommands: {
+      count: "{{count}} running commands",
+      elapsed: "{{seconds}}s",
+      stop: "Stop",
+      stopping: "Stopping…",
+      stopLabel: "Stop {{command}}",
+      stopFailed: "Couldn't stop the command.",
+    },
     states: {
       notFound: "Agent not found",
       failedToLoad: "Failed to load agent",
