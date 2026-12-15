@@ -1,0 +1,43 @@
+packages/app/src/composer/index.tsx
+  s_6a25e2b6f5e567::t_622a6bdca2ff63 111,1096-1102,2162
+packages/app/src/i18n/resources/ar.ts
+  s_6a25e2b6f5e567::t_db74afbe5bf80d 271-278
+packages/app/src/i18n/resources/en.ts
+  s_6a25e2b6f5e567::t_6c3f1b6b5ae0d9 267-274
+packages/app/src/i18n/resources/es.ts
+  s_6a25e2b6f5e567::t_00ea8678612bbc 274-281
+packages/app/src/i18n/resources/fr.ts
+  s_6a25e2b6f5e567::t_aca698540fd34c 275-282
+packages/app/src/i18n/resources/ja.ts
+  s_6a25e2b6f5e567::t_be0e77132f58d2 274-281
+packages/app/src/i18n/resources/ko.ts
+  s_6a25e2b6f5e567::t_224cb1280bf038 271-278
+packages/app/src/i18n/resources/pt-BR.ts
+  s_6a25e2b6f5e567::t_8269f4e6f59f32 273-280
+packages/app/src/i18n/resources/ru.ts
+  s_6a25e2b6f5e567::t_045a81df5945b3 274-281
+packages/app/src/i18n/resources/zh-CN.ts
+  s_6a25e2b6f5e567::t_855e18feae0b82 271-278
+packages/client/src/daemon-client.ts
+  s_6a25e2b6f5e567::t_770329c1813a5e 3621-3651
+packages/protocol/src/messages.ts
+  s_6a25e2b6f5e567::t_ab5af1f0737b9c 1964-1976,3502-3503,3927,4985-5006,7253-7254
+packages/server/src/server/agent/providers/opencode/v2/agent.test.ts
+  s_6a25e2b6f5e567::t_159ffa19d5d308 10-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "30929a71de59f782c060c4a726fa4ba51e2e7ba6",
+  "prompts": {},
+  "sessions": {
+    "s_6a25e2b6f5e567": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d8749a2e3ffeCuzn8DVHIzMkxI",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Matthew Calcagno <matthewcal@ext.inditex.com>"
+    }
+  }
+}
