@@ -45,6 +45,7 @@ test("Git failures classify recovery without leaking URL credentials or commit m
       "local-changes",
     ],
     ["commit", "husky - pre-commit hook exited with code 1", "hook"],
+    ["commit", "lefthook  v2.2.2   hook:  pre-commit\nFormat issues found", "hook"],
     [
       "cherry-pick",
       "The previous cherry-pick is now empty, possibly due to conflict resolution.",

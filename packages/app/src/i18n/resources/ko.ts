@@ -167,16 +167,9 @@ export const ko: TranslationResources = {
       interrupt: "중단",
     },
     voice: {
-      enableVoiceMode: "음성 모드 켜기",
-      voiceMode: "음성 모드",
-      unmuteVoiceMode: "음성 모드 음소거 해제",
-      muteVoiceMode: "음성 모드 음소거",
       stopDictation: "받아쓰기 중지",
       startDictation: "받아쓰기 시작",
-      unmuteVoice: "음성 음소거 해제",
-      muteVoice: "음성 음소거",
       dictation: "받아쓰기",
-      interruptBeforeVoice: "음성 모드를 시작하기 전에 에이전트를 중단하세요",
     },
     attachments: {
       addImage: "이미지 추가",
@@ -275,6 +268,14 @@ export const ko: TranslationResources = {
     },
   },
   agentPanel: {
+    runningCommands: {
+      count: "실행 중인 명령 {{count}}개",
+      elapsed: "{{seconds}}초",
+      stop: "중지",
+      stopping: "중지 중…",
+      stopLabel: "{{command}} 중지",
+      stopFailed: "명령을 중지하지 못했습니다.",
+    },
     states: {
       notFound: "에이전트를 찾을 수 없습니다",
       failedToLoad: "에이전트를 불러오지 못했습니다",
@@ -1874,13 +1875,6 @@ export const ko: TranslationResources = {
       copied: "복사됨",
     },
   },
-  realtimeVoice: {
-    actions: {
-      mute: "실시간 음성 음소거",
-      unmute: "실시간 음성 음소거 해제",
-      stop: "실시간 음성 중지 및 턴 중단",
-    },
-  },
   rewind: {
     tooltip: "이 메시지로 되감기",
     warning: "이 작업은 되돌릴 수 없습니다",
@@ -2199,6 +2193,7 @@ export const ko: TranslationResources = {
       terminal: "터미널",
       browser: "브라우저",
       editor: "편집기",
+      linters: "린터",
       files: "파일",
       shortcuts: "단축키",
       integrations: "통합",
@@ -2206,6 +2201,10 @@ export const ko: TranslationResources = {
       permissions: "권한",
       diagnostics: "진단",
       about: "정보",
+    },
+    linters: {
+      eslintHint:
+        "eslint.config 파일이 있는 프로젝트의 파일을 검사합니다. ESLint는 작업 공간 호스트에서 프로젝트 설정과 플러그인을 실행하므로 신뢰할 수 있는 작업 공간에서만 사용하세요.",
     },
     layout: en.settings.layout,
     editor: {
@@ -2354,19 +2353,11 @@ export const ko: TranslationResources = {
       unknownProvider: "{{provider}}을(를) 설정하려면 앱을 업데이트하세요",
       sites: {
         dictationStt: "음성 텍스트 변환",
-        voiceModeStt: "듣기",
-        voiceModeTts: "말하기",
       },
       dictation: {
         title: "받아쓰기",
         enabled: "받아쓰기",
         enabledHint: "입력하는 대신 메시지 상자에 말하세요",
-      },
-      voiceMode: {
-        title: "음성 모드",
-        info: "음성 모드는 말한 내용을 텍스트로 옮기고 에이전트의 답변을 소리 내어 읽어 줍니다.",
-        enabled: "음성 모드",
-        enabledHint: "손을 쓰지 않고 에이전트와 대화하세요",
       },
       openai: {
         apiKey: "API 키",
@@ -2668,12 +2659,10 @@ export const ko: TranslationResources = {
         cycleTheme: "테마 순환",
         focusMessageInput: "메시지 입력란에 포커스",
         cycleAgentMode: "에이전트 모드 전환",
-        toggleVoiceMode: "음성 모드 토글",
         startStopDictation: "받아쓰기 시작/중지",
         interruptAgent: "에이전트 중단",
         sendMessage: "메시지 보내기",
         queueMessage: "메시지 대기열에 추가",
-        muteUnmuteVoiceMode: "음성 모드 음소거/해제",
         switchProject: "프로젝트 전환",
       },
       helpNotes: {

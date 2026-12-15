@@ -118,6 +118,12 @@ it("sandbox editors forward layout keys and overrides but leave editing shortcut
     );
   }
   policy({});
+  expect(key(window, "p", "KeyP").defaultPrevented).toBe(true);
+  expect(posted).toHaveBeenLastCalledWith(
+    expect.objectContaining({ type: "input", input: expect.objectContaining({ code: "KeyP" }) }),
+    "*",
+  );
+  posted.mockClear();
   expect(key(window, "d", "KeyD").defaultPrevented).toBe(true);
   expect(posted).toHaveBeenCalledTimes(1);
   expect(key(window, "f", "KeyF").defaultPrevented).toBe(false);

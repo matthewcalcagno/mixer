@@ -1961,6 +1961,19 @@ export const AgentTimelineListPromptsRequestMessageSchema = z.object({
   requestId: z.string(),
 });
 
+const ListRunningCommandsRequest = z.object({
+  type: z.literal("agent.commands.list.request"),
+  requestId: z.string(),
+  agentId: z.string(),
+});
+
+const StopRunningCommandRequest = z.object({
+  type: z.literal("agent.commands.stop.request"),
+  requestId: z.string(),
+  agentId: z.string(),
+  commandId: z.string(),
+});
+
 export const ProviderSubagentListRequestMessageSchema = z.object({
   type: z.literal("agent.provider_subagents.list.request"),
   parentAgentId: z.string(),
@@ -3486,6 +3499,8 @@ export const SessionInboundMessageSchema = z.discriminatedUnion("type", [
   AgentTimelineSearchRequestMessageSchema,
   AgentTimelineListPromptsRequestMessageSchema,
   ProviderSubagentListRequestMessageSchema,
+  ListRunningCommandsRequest,
+  StopRunningCommandRequest,
   ProviderSubagentTimelineRequestMessageSchema,
   SetAgentTimelineSubscriptionRequestMessageSchema,
   AgentForkContextRequestMessageSchema,
@@ -3909,6 +3924,7 @@ export const ServerInfoStatusPayloadSchema = z
         agentForkContextCursor: z.boolean().optional(),
         // COMPAT(providerSubagents): added in v0.1.107, remove gate after 2027-01-12.
         providerSubagents: z.boolean().optional(),
+        runningCommands: z.boolean().optional(),
         // COMPAT(projectedSubagentTimeline): added after v0.8.0, remove gates after 2027-03-14; retain wire field.
         projectedSubagentTimeline: z.boolean().optional(),
         wholeTurnTimeline: z.boolean().optional(),
@@ -4965,6 +4981,28 @@ export const ProviderSubagentDescriptorPayloadSchema = z.object({
 export type ProviderSubagentDescriptorPayload = z.infer<
   typeof ProviderSubagentDescriptorPayloadSchema
 >;
+
+const RunningCommandSchema = z.object({
+  id: z.string(),
+  command: z.string(),
+  startedAt: z.number(),
+  canStop: z.boolean(),
+});
+export type RunningCommand = z.infer<typeof RunningCommandSchema>;
+
+const ListRunningCommandsResponse = z.object({
+  type: z.literal("agent.commands.list.response"),
+  payload: z.object({
+    requestId: z.string(),
+    commands: z.array(RunningCommandSchema),
+    error: z.string().nullable(),
+  }),
+});
+
+const StopRunningCommandResponse = z.object({
+  type: z.literal("agent.commands.stop.response"),
+  payload: z.object({ requestId: z.string(), error: z.string().nullable() }),
+});
 
 export const ProviderSubagentListResponseMessageSchema = z.object({
   type: z.literal("agent.provider_subagents.list.response"),
@@ -7212,6 +7250,8 @@ export const SessionOutboundMessageSchema = z.discriminatedUnion("type", [
   AgentTimelineSearchResponseMessageSchema,
   AgentTimelineListPromptsResponseMessageSchema,
   ProviderSubagentListResponseMessageSchema,
+  ListRunningCommandsResponse,
+  StopRunningCommandResponse,
   ProviderSubagentTimelineResponseMessageSchema,
   ProviderSubagentUpdateMessageSchema,
   SetAgentTimelineSubscriptionResponseMessageSchema,

@@ -8,19 +8,10 @@ import type {
 // so the option lists and model states are testable on their own.
 
 export type SpeechProvider = "local" | "openai";
-export type SpeechModelKind = "stt" | "tts";
 
 export const SPEECH_PROVIDERS: readonly SpeechProvider[] = ["local", "openai"];
 
-// The three places that use speech. Each carries its own provider settings in config.json
-// under `features.<site>`.
-export type SpeechSiteId = "dictation.stt" | "voiceMode.stt" | "voiceMode.tts";
-
-export const SPEECH_SITE_KIND: Record<SpeechSiteId, SpeechModelKind> = {
-  "dictation.stt": "stt",
-  "voiceMode.stt": "stt",
-  "voiceMode.tts": "tts",
-};
+export type SpeechSiteId = "dictation.stt";
 
 /** The config path the daemon names in `envOverrides` for a field of a site. */
 export function speechSiteFieldPath(siteId: SpeechSiteId, field: string): string {
@@ -36,24 +27,12 @@ export type SpeechSite =
       baseUrl?: string;
       model?: string;
       language?: string;
-      voice?: string;
     }
   | { provider: "unknown"; id: string };
 
-type SpeechSiteSettings = SpeechSettings["dictation"]["stt"] | SpeechSettings["voiceMode"]["tts"];
+type SpeechSiteSettings = SpeechSettings["dictation"]["stt"];
 
-export function getSpeechSite(features: SpeechSettings, siteId: SpeechSiteId): SpeechSite {
-  switch (siteId) {
-    case "dictation.stt":
-      return toSpeechSite(features.dictation.stt);
-    case "voiceMode.stt":
-      return toSpeechSite(features.voiceMode.stt);
-    case "voiceMode.tts":
-      return toSpeechSite(features.voiceMode.tts);
-  }
-}
-
-function toSpeechSite(settings: SpeechSiteSettings): SpeechSite {
+export function getDictationSpeechSite(settings: SpeechSiteSettings): SpeechSite {
   const text = (value: unknown) => (typeof value === "string" && value ? value : undefined);
   if (settings.provider === "local")
     return { provider: "local", model: text(settings.model), language: text(settings.language) };
@@ -64,80 +43,38 @@ function toSpeechSite(settings: SpeechSiteSettings): SpeechSite {
       baseUrl: text(settings.baseUrl),
       model: text(settings.model),
       language: text(settings.language),
-      voice: text(settings.voice),
     };
   }
   return { provider: "unknown", id: settings.provider };
 }
 
-export type SpeechSitePatch = NonNullable<
-  | NonNullable<SpeechSettingsPatch["voiceMode"]>["stt"]
-  | NonNullable<SpeechSettingsPatch["voiceMode"]>["tts"]
->;
-
-export function buildSpeechSitePatch(
-  siteId: SpeechSiteId,
-  patch: SpeechSitePatch,
-): SpeechSettingsPatch {
-  switch (siteId) {
-    case "dictation.stt":
-      return { dictation: { stt: patch } };
-    case "voiceMode.stt":
-      return { voiceMode: { stt: patch } };
-    case "voiceMode.tts":
-      return { voiceMode: { tts: patch } };
-  }
-}
+export type SpeechSitePatch = NonNullable<NonNullable<SpeechSettingsPatch["dictation"]>["stt"]>;
 
 // OpenAI accepts free-form ids so self-hosted servers can use their own; these are the
 // ones the page offers. A saved id outside the list is still shown as an option.
-const OPENAI_MODELS: Record<SpeechModelKind, { ids: readonly string[]; defaultId: string }> = {
-  stt: {
-    ids: ["whisper-1", "gpt-4o-transcribe", "gpt-4o-mini-transcribe"],
-    defaultId: "whisper-1",
-  },
-  tts: { ids: ["tts-1", "tts-1-hd", "gpt-4o-mini-tts"], defaultId: "tts-1" },
-};
-
-const OPENAI_VOICES = ["alloy", "ash", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer"];
-const DEFAULT_OPENAI_VOICE = "alloy";
+const OPENAI_MODELS = ["whisper-1", "gpt-4o-transcribe", "gpt-4o-mini-transcribe"];
 
 export interface SpeechModelOption {
   value: string;
   label: string;
 }
 
-export function resolveOpenAiModel(kind: SpeechModelKind, model: string | undefined): string {
-  return model ?? OPENAI_MODELS[kind].defaultId;
+export function resolveOpenAiModel(model: string | undefined): string {
+  return model ?? "whisper-1";
 }
 
 export function resolveLocalModel(input: {
-  kind: SpeechModelKind;
   model: string | undefined;
   localModels: readonly LocalSpeechModel[];
 }): LocalSpeechModel | undefined {
-  const kindModels = input.localModels.filter((model) => model.kind === input.kind);
+  const kindModels = input.localModels.filter((model) => model.kind === "stt");
   if (input.model) return kindModels.find((model) => model.id === input.model);
   return kindModels.find((model) => model.isDefault);
 }
 
-export function buildOpenAiModelOptions(
-  kind: SpeechModelKind,
-  selected: string,
-): SpeechModelOption[] {
+export function buildOpenAiModelOptions(selected: string): SpeechModelOption[] {
   return withSelected(
-    OPENAI_MODELS[kind].ids.map((id) => ({ value: id, label: id })),
-    selected,
-  );
-}
-
-export function resolveOpenAiVoice(voice: string | undefined): string {
-  return voice ?? DEFAULT_OPENAI_VOICE;
-}
-
-export function buildOpenAiVoiceOptions(selected: string): SpeechModelOption[] {
-  return withSelected(
-    OPENAI_VOICES.map((voice) => ({ value: voice, label: voice })),
+    OPENAI_MODELS.map((id) => ({ value: id, label: id })),
     selected,
   );
 }
@@ -160,16 +97,15 @@ export function summarizeSpeechSite(input: {
   localModels: readonly LocalSpeechModel[];
 }): SpeechSiteSummary {
   const { site, siteId } = input;
-  const kind = SPEECH_SITE_KIND[siteId];
   switch (site.provider) {
     case "local": {
-      const model = resolveLocalModel({ kind, model: site.model, localModels: input.localModels });
+      const model = resolveLocalModel({ model: site.model, localModels: input.localModels });
       return { kind: "local", model: model?.label ?? site.model ?? null };
     }
     case "openai":
       return {
         kind: "openai",
-        model: resolveOpenAiModel(kind, site.model),
+        model: resolveOpenAiModel(site.model),
         missingKey: !site.hasApiKey && !input.envOverrides[speechSiteFieldPath(siteId, "apiKey")],
       };
     case "unknown":

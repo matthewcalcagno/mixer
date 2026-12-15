@@ -163,16 +163,9 @@ export const en = {
       interrupt: "Interrupt",
     },
     voice: {
-      enableVoiceMode: "Enable Voice mode",
-      voiceMode: "Voice mode",
-      unmuteVoiceMode: "Unmute Voice mode",
-      muteVoiceMode: "Mute Voice mode",
       stopDictation: "Stop dictation",
       startDictation: "Start dictation",
-      unmuteVoice: "Unmute voice",
-      muteVoice: "Mute voice",
       dictation: "Dictation",
-      interruptBeforeVoice: "Interrupt the agent before starting voice mode",
     },
     attachments: {
       addImage: "Add image",
@@ -271,6 +264,14 @@ export const en = {
     },
   },
   agentPanel: {
+    runningCommands: {
+      count: "{{count}} running commands",
+      elapsed: "{{seconds}}s",
+      stop: "Stop",
+      stopping: "Stopping…",
+      stopLabel: "Stop {{command}}",
+      stopFailed: "Couldn't stop the command.",
+    },
     states: {
       notFound: "Agent not found",
       failedToLoad: "Failed to load agent",
@@ -1889,13 +1890,6 @@ export const en = {
       copied: "Copied",
     },
   },
-  realtimeVoice: {
-    actions: {
-      mute: "Mute realtime voice",
-      unmute: "Unmute realtime voice",
-      stop: "Stop realtime voice and interrupt turn",
-    },
-  },
   rewind: {
     tooltip: "Rewind to this message",
     warning: "This action cannot be undone",
@@ -2210,6 +2204,7 @@ export const en = {
       appearance: "Appearance",
       sidebar: "Sidebar",
       editor: "Editor",
+      linters: "Linters",
       files: "Files",
       terminal: "Terminal",
       browser: "Browser",
@@ -2219,6 +2214,10 @@ export const en = {
       permissions: "Permissions",
       diagnostics: "Diagnostics",
       about: "About",
+    },
+    linters: {
+      eslintHint:
+        "Check files in projects with an eslint.config file. Enable this only for workspaces you trust: ESLint runs project configuration and plugins on the workspace host.",
     },
     layout: {
       openInSidePane: {
@@ -2467,19 +2466,11 @@ export const en = {
       unknownProvider: "Update the app to configure {{provider}}",
       sites: {
         dictationStt: "Speech-to-text",
-        voiceModeStt: "Listening",
-        voiceModeTts: "Speaking",
       },
       dictation: {
         title: "Dictation",
         enabled: "Dictation",
         enabledHint: "Speak into the message box instead of typing",
-      },
-      voiceMode: {
-        title: "Voice mode",
-        info: "Voice mode transcribes what you say and reads agent replies aloud.",
-        enabled: "Voice mode",
-        enabledHint: "Talk with your agents hands-free",
       },
       openai: {
         apiKey: "API key",
@@ -2778,12 +2769,10 @@ export const en = {
         cycleTheme: "Cycle theme",
         focusMessageInput: "Focus message input",
         cycleAgentMode: "Cycle agent mode",
-        toggleVoiceMode: "Toggle voice mode",
         startStopDictation: "Start/stop dictation",
         interruptAgent: "Interrupt agent",
         sendMessage: "Send message",
         queueMessage: "Queue message",
-        muteUnmuteVoiceMode: "Mute/unmute voice mode",
         switchProject: "Switch project",
       },
       helpNotes: {

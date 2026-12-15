@@ -144,6 +144,30 @@ test("interruptAgentIfRunning rejects when graceful cancellation is refused", as
     "active run cancellation was not acknowledged",
   );
 });
+test("rejects a legacy request to enable Voice Mode", async () => {
+  const messages: SessionOutboundMessage[] = [];
+  const session = createSessionForTest({ messages });
+
+  await session.handleMessage({
+    type: "set_voice_mode",
+    enabled: true,
+    agentId: "11111111-1111-4111-8111-111111111111",
+    requestId: "retired-voice-mode",
+  });
+
+  expect(messages).toEqual([
+    {
+      type: "set_voice_mode_response",
+      payload: {
+        requestId: "retired-voice-mode",
+        enabled: false,
+        agentId: null,
+        accepted: false,
+        error: "Voice mode has been removed",
+      },
+    },
+  ]);
+});
 test("cancel_agent_request reports refusal only through its response", async () => {
   const agentId = "11111111-1111-4111-8111-111111111111";
   const messages: SessionOutboundMessage[] = [];

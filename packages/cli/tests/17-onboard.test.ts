@@ -86,7 +86,6 @@ try {
   const config = JSON.parse(configRaw) as {
     features?: {
       dictation?: { enabled?: boolean };
-      voiceMode?: { enabled?: boolean };
     };
   };
 
@@ -94,11 +93,6 @@ try {
     config.features?.dictation?.enabled,
     false,
     "dictation.enabled should be false",
-  );
-  assert.strictEqual(
-    config.features?.voiceMode?.enabled,
-    false,
-    "voiceMode.enabled should be false",
   );
   const daemonLog = await readFile(join(mixerHome, "daemon.log"), "utf-8");
   assert(

@@ -2,7 +2,7 @@ import { EventEmitter } from "node:events";
 import pino from "pino";
 import { expect, test } from "vitest";
 import { SessionDelivery } from "../owned-subscriptions/index.js";
-import { VoiceSessions } from "./index.js";
+import { DictationSessions } from "./index.js";
 import type { StreamingTranscriptionSession } from "../../speech/speech-provider.js";
 
 test("a failed speech close reports the failure without retaining observation demand", async () => {
@@ -20,27 +20,11 @@ test("a failed speech close reports the failure without retaining observation de
   const delivery = new SessionDelivery(() => {});
   delivery.attach(source, true);
   const demands: boolean[] = [];
-  const voice = new VoiceSessions(
+  const voice = new DictationSessions(
     {
       sessionId: "failed-speech-close",
       logger: pino({ level: "silent" }),
-      host: {
-        emit() {},
-        async loadAgent() {
-          throw new Error("Unexpected agent load");
-        },
-        async reloadAgentSession() {
-          throw new Error("Unexpected agent reload");
-        },
-        async sendSpokenInput() {
-          throw new Error("Unexpected spoken input");
-        },
-        async interruptAgentIfRunning() {},
-        hasActiveAgentRun: () => false,
-      },
-      stt: null,
-      tts: null,
-      dictation: { stt: { id: "local", createSession: () => new BrokenCloseStream() } },
+      stt: { id: "local", createSession: () => new BrokenCloseStream() },
     },
     delivery,
     () => demands.push(voice.hasDemand),

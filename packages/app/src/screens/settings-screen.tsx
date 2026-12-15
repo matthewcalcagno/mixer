@@ -80,6 +80,7 @@ import { AddRemoteSshHostModal } from "@/components/add-remote-ssh-host-modal";
 import { PairLinkModal } from "@/components/pair-link-modal";
 import { KeyboardShortcutsSection } from "@/screens/settings/keyboard-shortcuts-section";
 import { EditorSection } from "@/screens/settings/editor-section";
+import { LintersSection } from "@/screens/settings/linters-section";
 import { FilesSection } from "@/screens/settings/files-section";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -193,6 +194,13 @@ const SIDEBAR_SECTION_ITEMS: SidebarSectionItem[] = [
     icon: Code2,
     webOnly: true,
     Content: EditorSection,
+  },
+  {
+    id: "linters",
+    labelKey: "settings.sections.linters",
+    icon: Code2,
+    desktopOnly: true,
+    Content: LintersSection,
   },
   { id: "files", labelKey: "settings.sections.files", icon: Files, Content: FilesSection },
   {

@@ -169,16 +169,9 @@ export const es: TranslationResources = {
       interrupt: "Interrumpir",
     },
     voice: {
-      enableVoiceMode: "Habilitar el modo de voz",
-      voiceMode: "Modo de voz",
-      unmuteVoiceMode: "Activar el modo de voz",
-      muteVoiceMode: "Modo de voz silenciosa",
       stopDictation: "detener el dictado",
       startDictation: "Iniciar dictado",
-      unmuteVoice: "Activar voz",
-      muteVoice: "voz muda",
       dictation: "Dictado",
-      interruptBeforeVoice: "Interrumpir al agente antes de iniciar el modo de voz.",
     },
     attachments: {
       addImage: "Agregar imagen",
@@ -278,6 +271,14 @@ export const es: TranslationResources = {
     },
   },
   agentPanel: {
+    runningCommands: {
+      count: "{{count}} comandos en ejecución",
+      elapsed: "{{seconds}} s",
+      stop: "Detener",
+      stopping: "Deteniendo…",
+      stopLabel: "Detener {{command}}",
+      stopFailed: "No se pudo detener el comando.",
+    },
     states: {
       notFound: "Agentno encontrado",
       failedToLoad: "No se pudo cargar el agente",
@@ -1913,13 +1914,6 @@ export const es: TranslationResources = {
       copied: "Copiado",
     },
   },
-  realtimeVoice: {
-    actions: {
-      mute: "Silenciar voz en tiempo real",
-      unmute: "Activar voz en tiempo real",
-      stop: "Detener la voz en tiempo real e interrumpir el turno.",
-    },
-  },
   rewind: {
     tooltip: "Rebobinar a este mensaje",
     warning: "Esta acción no se puede deshacer.",
@@ -2237,6 +2231,7 @@ export const es: TranslationResources = {
       terminal: "Terminal",
       browser: "Navegador",
       editor: "Editor",
+      linters: "Linters",
       files: "Archivos",
       shortcuts: "Atajos",
       integrations: "Integraciones",
@@ -2244,6 +2239,10 @@ export const es: TranslationResources = {
       permissions: "Permisos",
       diagnostics: "Diagnóstico",
       about: "Acerca de",
+    },
+    linters: {
+      eslintHint:
+        "Analiza archivos en proyectos con un archivo eslint.config. Actívalo solo en espacios de trabajo de confianza: ESLint ejecuta la configuración y los plugins del proyecto en el host del espacio de trabajo.",
     },
     layout: en.settings.layout,
     editor: {
@@ -2392,19 +2391,11 @@ export const es: TranslationResources = {
       unknownProvider: "Actualiza la app para configurar {{provider}}",
       sites: {
         dictationStt: "Voz a texto",
-        voiceModeStt: "Escucha",
-        voiceModeTts: "Habla",
       },
       dictation: {
         title: "Dictado",
         enabled: "Dictado",
         enabledHint: "Habla en el cuadro de mensaje en lugar de escribir",
-      },
-      voiceMode: {
-        title: "Modo de voz",
-        info: "El modo de voz transcribe lo que dices y lee en voz alta las respuestas del agente.",
-        enabled: "Modo de voz",
-        enabledHint: "Habla con tus agentes sin usar las manos",
       },
       openai: {
         apiKey: "Clave de API",
@@ -2712,12 +2703,10 @@ export const es: TranslationResources = {
         cycleTheme: "Tema del ciclo",
         focusMessageInput: "Entrada de mensaje de enfoque",
         cycleAgentMode: "Alternar modo del agente",
-        toggleVoiceMode: "Alternar modo de voz",
         startStopDictation: "Iniciar dictado/stop",
         interruptAgent: "agente de interrupción",
         sendMessage: "enviar mensaje",
         queueMessage: "mensaje de cola",
-        muteUnmuteVoiceMode: "Silenciar el modo de voz/unmute",
         switchProject: "Cambiar proyecto",
       },
       helpNotes: {

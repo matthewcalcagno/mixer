@@ -712,37 +712,6 @@ afterAll(async () => {
   await ctx.cleanup();
 }, 60000);
 
-test("handles session actions", async () => {
-  expect(ctx.client.isConnected).toBe(true);
-
-  const agents = await ctx.client.fetchAgents();
-  expect(Array.isArray(agents.entries)).toBe(true);
-
-  const cwd = tmpCwd();
-  const created = await ctx.client.createAgent({
-    config: {
-      ...getFullAccessConfig("codex"),
-      cwd,
-    },
-  });
-
-  await expect(ctx.client.setVoiceMode(true, created.id)).resolves.toMatchObject({
-    enabled: true,
-    agentId: created.id,
-    accepted: true,
-    error: null,
-  });
-  await expect(ctx.client.setVoiceMode(false)).resolves.toMatchObject({
-    enabled: false,
-    agentId: null,
-    accepted: true,
-    error: null,
-  });
-
-  await ctx.client.deleteAgent(randomUUID());
-  rmSync(cwd, { recursive: true, force: true });
-}, 30000);
-
 test("archives agents and excludes them from default listings", async () => {
   const cwd = tmpCwd();
   try {
@@ -1320,7 +1289,7 @@ test("emits disabled voice capability reasons on fresh daemon startup", async ()
     expect(voice?.dictation.enabled).toBe(false);
     expect(voice?.dictation.reason).toBe("Dictation is off. Turn it on in Settings > Voice.");
     expect(voice?.voice.enabled).toBe(false);
-    expect(voice?.voice.reason).toBe("Voice mode is off. Turn it on in Settings > Voice.");
+    expect(voice?.voice.reason).toBe("Voice mode has been removed");
   } finally {
     await client.close().catch(() => undefined);
     await isolatedCtx.cleanup();
@@ -1522,9 +1491,6 @@ test("creates agent and exercises lifecycle", async () => {
   expect(sawAssistantMessage).toBe(true);
   expect(sawRawAssistantMessage).toBe(true);
 
-  await ctx.client.setVoiceMode(false);
-
-  await ctx.client.abortRequest();
   await ctx.client.audioPlayed("audio-1");
   ctx.client.clearAgentAttention(agent.id);
   await ctx.client.cancelAgent(agent.id);
@@ -1708,160 +1674,6 @@ test("exposes raw session events for reachable screens", async () => {
   await ctx.client.deleteAgent(agent.id);
   rmSync(cwd, { recursive: true, force: true });
 }, 120000);
-
-speechTest(
-  "does not process non-voice audio through the voice agent path",
-  async () => {
-    await ctx.client.setVoiceMode(false);
-
-    let sawTranscriptLog = false;
-    let sawAssistantChunk = false;
-    let sawAssistantLog = false;
-
-    const transcriptSeen = waitForSignal(60000, (resolve) => {
-      const unsubscribeChunk = ctx.client.on("assistant_chunk", (message) => {
-        if (message.type !== "assistant_chunk") {
-          return;
-        }
-        if (message.payload.chunk.length > 0) {
-          sawAssistantChunk = true;
-        }
-      });
-
-      const unsubscribeActivity = ctx.client.on("activity_log", (message) => {
-        if (message.type !== "activity_log") {
-          return;
-        }
-        if (message.payload.type === "transcript") {
-          sawTranscriptLog = true;
-          resolve();
-        }
-        if (message.payload.type === "assistant") {
-          sawAssistantLog = true;
-        }
-      });
-
-      return () => {
-        unsubscribeChunk();
-        unsubscribeActivity();
-      };
-    });
-
-    const wav = await readFixture("recording.wav");
-    await ctx.client.sendVoiceAudioChunk(wav.toString("base64"), "audio/wav", true);
-    await transcriptSeen;
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-
-    expect(sawTranscriptLog).toBe(true);
-    expect(sawAssistantChunk).toBe(false);
-    expect(sawAssistantLog).toBe(false);
-  },
-  90000,
-);
-
-speechTest(
-  "voice mode buffers audio until isLast and emits transcription_result",
-  async () => {
-    const voiceCwd = tmpCwd();
-    const voiceAgent = await ctx.client.createAgent({
-      config: {
-        ...getFullAccessConfig("codex"),
-        cwd: voiceCwd,
-      },
-    });
-    await ctx.client.setVoiceMode(true, voiceAgent.id);
-
-    const transcription = waitForSignal(30_000, (resolve) => {
-      const unsubscribe = ctx.client.on("transcription_result", (message) => {
-        if (message.type !== "transcription_result") {
-          return;
-        }
-        resolve(message.payload);
-      });
-      return unsubscribe;
-    });
-
-    const errorSignal = waitForSignal(30_000, (resolve) => {
-      const unsubscribeStatus = ctx.client.on("status", (message) => {
-        if (message.type !== "status") {
-          return;
-        }
-        if (message.payload.status !== "error") {
-          return;
-        }
-        resolve(`status:error ${message.payload.message}`);
-      });
-
-      const unsubscribeLog = ctx.client.on("activity_log", (message) => {
-        if (message.type !== "activity_log") {
-          return;
-        }
-        if (message.payload.type !== "error") {
-          return;
-        }
-        resolve(`activity_log:error ${message.payload.content}`);
-      });
-
-      return () => {
-        unsubscribeStatus();
-        unsubscribeLog();
-      };
-    });
-
-    try {
-      const wav = await readFixture("recording.wav");
-      const { sampleRate, pcm16 } = parsePcm16MonoWav(wav);
-      expect(sampleRate).toBe(16000);
-      const format = "audio/pcm;rate=16000;bits=16";
-
-      const earlyTranscription = waitForSignal(1000, (resolve) => {
-        const unsubscribe = ctx.client.on("transcription_result", (message) => {
-          if (message.type !== "transcription_result") {
-            return;
-          }
-          resolve(message.payload.text);
-        });
-        return unsubscribe;
-      });
-
-      const chunkBytes = 3200; // 100ms @ 16kHz mono PCM16
-      const firstChunk = pcm16.subarray(0, Math.min(chunkBytes, pcm16.length));
-      await ctx.client.sendVoiceAudioChunk(firstChunk.toString("base64"), format, false);
-      await earlyTranscription
-        .then(() => {
-          throw new Error("Expected no transcription_result before isLast=true");
-        })
-        .catch(() => {});
-
-      for (let offset = chunkBytes; offset < pcm16.length; offset += chunkBytes) {
-        const chunk = pcm16.subarray(offset, Math.min(pcm16.length, offset + chunkBytes));
-        const isLast = offset + chunkBytes >= pcm16.length;
-        await ctx.client.sendVoiceAudioChunk(chunk.toString("base64"), format, isLast);
-      }
-
-      const outcome = await Promise.race([
-        transcription.then((payload) => ({ kind: "ok" as const, payload })),
-        errorSignal.then((error) => ({ kind: "error" as const, error })),
-      ]);
-
-      if (outcome.kind === "error") {
-        throw new Error(outcome.error);
-      }
-
-      expect(typeof outcome.payload.text).toBe("string");
-      if (outcome.payload.text.trim().length > 0) {
-        expect(outcome.payload.text.toLowerCase()).toContain("voice note");
-      } else {
-        expect(outcome.payload.isLowConfidence).toBe(true);
-      }
-    } finally {
-      await Promise.allSettled([transcription, errorSignal]);
-      await ctx.client.setVoiceMode(false);
-      rmSync(voiceCwd, { recursive: true, force: true });
-    }
-  },
-  90_000,
-);
 
 speechTest(
   "streams dictation PCM and returns final transcript",

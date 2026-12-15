@@ -13,7 +13,7 @@ export interface ComposerInputModePresentation {
   /** Attachments, dictation/voice, slash-and-@ autocomplete, and the model/mode
    * chips are all chat-agent affordances. A terminal prompt becomes argv. */
   showAttachments: boolean;
-  showVoice: boolean;
+  showDictation: boolean;
   showAutocomplete: boolean;
   showAgentControls: boolean;
   /** Argv is read character by character, so it gets the terminal's own font. */
@@ -25,7 +25,7 @@ export interface ComposerInputModePresentation {
 const PRESENTATION_BY_MODE: Record<ComposerInputMode, ComposerInputModePresentation> = {
   chat: {
     showAttachments: true,
-    showVoice: true,
+    showDictation: true,
     showAutocomplete: true,
     showAgentControls: true,
     isMonospace: false,
@@ -33,7 +33,7 @@ const PRESENTATION_BY_MODE: Record<ComposerInputMode, ComposerInputModePresentat
   },
   terminal: {
     showAttachments: false,
-    showVoice: false,
+    showDictation: false,
     showAutocomplete: false,
     showAgentControls: false,
     isMonospace: true,

@@ -28,7 +28,6 @@ import { formatPluginSourceReference } from "@mixer/protocol/plugin-source-refer
 import {
   serializeAgentStreamEvent,
   type AgentSnapshotPayload,
-  type AgentAttachment,
   type FirstAgentContext,
   type SessionInboundMessage,
   type SessionOutboundMessage,
@@ -53,8 +52,7 @@ import type { BinaryFrame } from "@mixer/protocol/binary-frames/index";
 import { CursorError } from "./pagination/cursor.js";
 import { SortablePager, type SortSpec } from "./pagination/sortable-pager.js";
 import { matchesAgentHistoryQuery } from "./agent-history-search.js";
-import type { SpeechToTextProvider, TextToSpeechProvider } from "./speech/speech-provider.js";
-import type { TurnDetectionProvider } from "./speech/turn-detection-provider.js";
+import type { SpeechToTextProvider } from "./speech/speech-provider.js";
 import {
   buildConfigOverrides,
   isStoredAgentProviderAvailable,
@@ -72,7 +70,6 @@ import {
   resolveFirstAgentPromptTitle,
 } from "./agent/create-agent-title.js";
 import { respondToAgentPermission } from "./agent/permission-response.js";
-import type { VoiceCallerContext, VoiceSpeakHandler } from "./voice-types.js";
 import type { ScriptHealthState } from "./script-health-monitor.js";
 import { spawnWorkspaceScript } from "./worktree-bootstrap.js";
 import type { WorkspaceScriptRuntimeStore } from "./workspace-script-runtime-store.js";
@@ -132,7 +129,6 @@ import {
   getAgentStreamEventTurnId,
   type AgentPersistenceHandle,
   type AgentPermissionResponse,
-  type AgentRunOptions,
   type AgentSessionConfig,
 } from "./agent/agent-sdk-types.js";
 import type { StoredAgentRecord } from "./agent/agent-storage.js";
@@ -160,14 +156,12 @@ import {
   type WorkspaceMutation,
   type WorkspaceRegistry,
 } from "./workspace-registry.js";
-import { wrapSpokenInput } from "./voice-config.js";
-import { isVoicePermissionAllowed } from "./voice-permission-policy.js";
 import {
   ProjectIconReader,
   removeProjectCustomIcon,
   setProjectCustomIcon,
 } from "../utils/project-custom-icon.js";
-import { VoiceSessions } from "./session/voice/index.js";
+import { DictationSessions } from "./session/dictation/index.js";
 import { CheckoutSession } from "./session/checkout/checkout-session.js";
 import {
   createWorkspaceGitObserverService,
@@ -540,9 +534,6 @@ export interface SessionOptions {
     }>;
   };
   mcpBaseUrl?: string | null;
-  stt: Resolvable<SpeechToTextProvider | null>;
-  sttLanguage?: string;
-  tts: Resolvable<TextToSpeechProvider | null>;
   speechModels?: SpeechModelsSessionOptions["runtime"];
   terminalManager: TerminalManager | null;
   providerSnapshotManager: ProviderSnapshotManager;
@@ -561,19 +552,10 @@ export interface SessionOptions {
   getDaemonTcpHost?: () => string | null;
   serviceProxyPublicBaseUrl?: string | null;
   resolveScriptHealth?: (hostname: string) => ScriptHealthState | null;
-  voice?: {
-    turnDetection?: Resolvable<TurnDetectionProvider | null>;
-  };
-  voiceBridge?: {
-    registerVoiceSpeakHandler?: (agentId: string, handler: VoiceSpeakHandler) => void;
-    unregisterVoiceSpeakHandler?: (agentId: string) => void;
-    registerVoiceCallerContext?: (agentId: string, context: VoiceCallerContext) => void;
-    unregisterVoiceCallerContext?: (agentId: string) => void;
-  };
   dictation?: {
     finalTimeoutMs?: number;
     stt?: Resolvable<SpeechToTextProvider | null>;
-    sttLanguage?: string;
+    language?: string;
     getSpeechReadiness?: () => SpeechReadinessSnapshot;
   };
   serverId?: string;
@@ -814,7 +796,7 @@ export class Session {
   private readonly workspaceSetupRuntime: WorkspaceSetupRuntime;
   private readonly workspaceGitObserver: WorkspaceGitObserverService;
   private readonly workspaceDirectory: WorkspaceDirectory;
-  private readonly voiceSessions: VoiceSessions;
+  private readonly dictationSessions: DictationSessions;
   private readonly checkoutSession: CheckoutSession;
   private readonly providerCatalogSession: ProviderCatalogSession;
   private readonly usageSession: UsageSession;
@@ -865,9 +847,6 @@ export class Session {
       workspaceAutoName,
       daemonConfigStore,
       pluginRuntime,
-      stt,
-      sttLanguage,
-      tts,
       speechModels,
       terminalManager,
       providerSnapshotManager,
@@ -880,8 +859,6 @@ export class Session {
       getDaemonTcpHost,
       serviceProxyPublicBaseUrl,
       resolveScriptHealth,
-      voice,
-      voiceBridge,
       dictation,
       serverId,
       daemonVersion,
@@ -1257,40 +1234,11 @@ export class Session {
       isProviderVisibleToClient: (provider) => this.isProviderVisibleToClient(provider),
       buildWorkspaceDescriptor: (input) => this.buildWorkspaceDescriptor(input),
     });
-    this.voiceSessions = new VoiceSessions(
+    this.dictationSessions = new DictationSessions(
       {
-        host: {
-          emit: (msg) => this.emit(msg),
-          loadAgent: (agentId) =>
-            ensureAgentLoaded(agentId, {
-              agentManager: this.agentManager,
-              agentStorage: this.agentStorage,
-              logger: this.sessionLogger,
-            }),
-          reloadAgentSession: (agentId, overrides) =>
-            this.agentManager.reloadAgentSession(agentId, overrides),
-          sendSpokenInput: async (agentId, text) => {
-            await this.handleSendAgentMessage(
-              agentId,
-              text,
-              undefined,
-              undefined,
-              undefined,
-              undefined,
-              { spokenInput: true },
-            );
-          },
-          interruptAgentIfRunning: (agentId) => this.interruptAgentIfRunning(agentId),
-          hasActiveAgentRun: (agentId) => this.hasActiveAgentRun(agentId),
-        },
         logger: this.sessionLogger,
         sessionId: this.sessionId,
-        sttLanguage,
-        tts,
-        stt,
-        voice,
-        voiceBridge,
-        dictation,
+        ...dictation,
       },
       this.delivery,
       () => this.refreshObservationProducers(),
@@ -1669,12 +1617,6 @@ export class Session {
       throw new AgentRunCancellationError(agentId, "stop");
     }
   }
-  private hasActiveAgentRun(agentId: string | null): boolean {
-    if (!agentId) {
-      return false;
-    }
-    return this.agentManager.hasInFlightRun(agentId);
-  }
   private handleAgentRunError(agentId: string, error: unknown, context: string): void {
     const message = errorToFriendlyMessage(error);
     this.sessionLogger.error({ err: error, agentId, context }, `${context} for agent ${agentId}`);
@@ -1699,7 +1641,7 @@ export class Session {
       workspaces ||
       this.delivery.hasDemand("agents") ||
       this.delivery.hasDemand("timelines") ||
-      this.voiceSessions.hasDemand ||
+      this.dictationSessions.hasDemand ||
       this.wantsEvent("agent_attention_required") ||
       this.wantsEvent("agent_permission_request") ||
       this.wantsEvent("agent_permission_resolved") ||
@@ -1993,27 +1935,6 @@ export class Session {
           this.emitProviderSubagentWorkspaceUpdate(event.event);
           this.forwardProviderSubagentUpdate(event.event);
           return;
-        }
-        if (
-          this.voiceSessions.isActiveForAgent(event.agentId) &&
-          event.event.type === "permission_requested" &&
-          isVoicePermissionAllowed(event.event.request)
-        ) {
-          const requestId = event.event.request.id;
-          void this.agentManager
-            .respondToPermission(event.agentId, requestId, {
-              behavior: "allow",
-            })
-            .catch((error) => {
-              this.sessionLogger.warn(
-                {
-                  err: error,
-                  agentId: event.agentId,
-                  requestId,
-                },
-                "Failed to auto-allow speak tool permission in voice mode",
-              );
-            });
         }
         const serializedEvent = serializeAgentStreamEvent(event.event);
         if (!serializedEvent) {
@@ -2406,7 +2327,7 @@ export class Session {
     const promise =
       this.connectedHostSession?.dispatch(msg) ??
       this.dispatchSubscriptionMessage(msg, source) ??
-      this.dispatchVoiceAndControlMessage(msg) ??
+      this.dispatchDictationAndControlMessage(msg) ??
       this.dispatchAgentObservationMessage(msg, source) ??
       this.dispatchHubExecutionMessage(msg) ??
       this.dispatchCreationMessage(msg, source) ??
@@ -2648,17 +2569,34 @@ export class Session {
       settings?.();
     };
   }
-  private dispatchVoiceAndControlMessage(msg: SessionInboundMessage): Promise<void> | undefined {
+  private dispatchDictationAndControlMessage(
+    msg: SessionInboundMessage,
+  ): Promise<void> | undefined {
     switch (msg.type) {
       case "voice_audio_chunk":
       case "abort_request":
       case "audio_played":
+        return Promise.resolve();
+      // COMPAT(removed-voice-mode): reply to older clients with the existing response.
       case "set_voice_mode":
+        if (msg.requestId) {
+          this.emit({
+            type: "set_voice_mode_response",
+            payload: {
+              requestId: msg.requestId,
+              enabled: false,
+              agentId: null,
+              accepted: !msg.enabled,
+              error: msg.enabled ? "Voice mode has been removed" : null,
+            },
+          });
+        }
+        return Promise.resolve();
       case "dictation_stream_start":
       case "dictation_stream_chunk":
       case "dictation_stream_finish":
       case "dictation_stream_cancel":
-        return this.voiceSessions.handleMessage(msg);
+        return this.dictationSessions.handleMessage(msg);
       case "restart_server_request":
         return this.handleRestartServerRequest(msg.requestId, msg.reason, {
           keepTerminals: msg.killTerminals !== true,
@@ -2706,6 +2644,49 @@ export class Session {
         return undefined;
     }
   }
+  private async handleRunningCommandRequest(
+    msg: Extract<
+      SessionInboundMessage,
+      { type: "agent.commands.list.request" | "agent.commands.stop.request" }
+    >,
+    source?: object,
+  ): Promise<void> {
+    switch (msg.type) {
+      case "agent.commands.list.request": {
+        const { requestId, agentId } = msg;
+        try {
+          const commands = await this.agentManager.listRunningCommands(agentId);
+          this.emitForSource(
+            { type: "agent.commands.list.response", payload: { requestId, commands, error: null } },
+            source,
+          );
+        } catch (error) {
+          this.emitForSource(
+            {
+              type: "agent.commands.list.response",
+              payload: { requestId, commands: [], error: String(error) },
+            },
+            source,
+          );
+        }
+        return;
+      }
+      case "agent.commands.stop.request": {
+        const { requestId, agentId, commandId } = msg;
+        let error: string | null = null;
+        try {
+          await this.agentManager.stopRunningCommand(agentId, commandId);
+        } catch (cause) {
+          error = String(cause);
+        }
+        this.emitForSource(
+          { type: "agent.commands.stop.response", payload: { requestId, error } },
+          source,
+        );
+        return;
+      }
+    }
+  }
   private dispatchAgentTimelineMessage(
     msg: SessionInboundMessage,
     source?: object,
@@ -2719,6 +2700,9 @@ export class Session {
         return this.handleAgentTimelineSearchRequest(msg, source);
       case "agent.timeline.list_prompts.request":
         return this.handleAgentTimelineListPromptsRequest(msg, source);
+      case "agent.commands.list.request":
+      case "agent.commands.stop.request":
+        return this.handleRunningCommandRequest(msg, source);
       case "agent.provider_subagents.list.request":
         return this.handleProviderSubagentListRequest(msg);
       case "agent.provider_subagents.timeline.get.request":
@@ -3965,68 +3949,6 @@ export class Session {
           error: message,
         },
       });
-    }
-  }
-  /**
-   * Handle text message to agent (with optional image attachments)
-   */
-  private async handleSendAgentMessage(
-    agentId: string,
-    text: string,
-    messageId?: string,
-    images?: Array<{
-      data: string;
-      mimeType: string;
-    }>,
-    attachments?: AgentAttachment[],
-    runOptions?: AgentRunOptions,
-    options?: {
-      spokenInput?: boolean;
-    },
-  ): Promise<
-    | {
-        ok: true;
-      }
-    | {
-        ok: false;
-        error: string;
-      }
-  > {
-    this.sessionLogger.info(
-      {
-        agentId,
-        textPreview: text.substring(0, 50),
-        imageCount: images?.length ?? 0,
-        attachmentCount: attachments?.length ?? 0,
-      },
-      `Sending text to agent ${agentId}${images && images.length > 0 ? ` with ${images.length} image attachment(s)` : ""}${
-        attachments && attachments.length > 0
-          ? ` and ${attachments.length} structured attachment(s)`
-          : ""
-      }`,
-    );
-    const promptText = options?.spokenInput ? wrapSpokenInput(text) : text;
-    const prompt = buildAgentPrompt(promptText, images, attachments);
-    try {
-      await sendPromptToAgent({
-        agentManager: this.agentManager,
-        agentStorage: this.agentStorage,
-        agentId,
-        prompt,
-        messageId,
-        runOptions,
-        // A typed or spoken message from the human answers any permission the
-        // agent is blocked on.
-        clearPendingPermissions: true,
-        logger: this.sessionLogger,
-      });
-      return { ok: true };
-    } catch (error) {
-      this.handleAgentRunError(agentId, error, "Failed to send agent message");
-      return {
-        ok: false,
-        error: error instanceof Error ? error.message : String(error),
-      };
     }
   }
   /**

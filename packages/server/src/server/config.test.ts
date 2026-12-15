@@ -117,25 +117,19 @@ describe("server config", () => {
       "daemon.relay.endpoint",
       "daemon.relay.useTls",
       "daemon.trustedProxies",
-      "features.voiceMode.llm.provider",
       "features.webUi.enabled",
       "log.file.path",
     ]);
     expect(config.listen).toBe("127.0.0.1:7000");
     expect(config.trustedProxies).toBe(true);
     expect(config.log?.file?.path).toBe("custom.log");
-    expect(config.voiceLlmProvider).toBe("codex");
   });
 
   test.each([
     {
       name: "local speech providers",
       providers: { dictation: "local", voiceStt: "local", voiceTts: "local" },
-      expected: [
-        "features.dictation.stt.model",
-        "features.voiceMode.stt.model",
-        "features.voiceMode.tts.model",
-      ],
+      expected: ["features.dictation.stt.model"],
     },
     {
       name: "OpenAI speech providers",
@@ -144,24 +138,12 @@ describe("server config", () => {
         "features.dictation.stt.apiKey",
         "features.dictation.stt.confidenceThreshold",
         "features.dictation.stt.model",
-        "features.voiceMode.stt.apiKey",
-        "features.voiceMode.stt.confidenceThreshold",
-        "features.voiceMode.stt.model",
-        "features.voiceMode.tts.apiKey",
-        "features.voiceMode.tts.model",
-        "features.voiceMode.tts.voice",
       ],
     },
     {
       name: "mixed local and OpenAI speech providers",
       providers: { dictation: "local", voiceStt: "openai", voiceTts: "local" },
-      expected: [
-        "features.dictation.stt.model",
-        "features.voiceMode.stt.apiKey",
-        "features.voiceMode.stt.confidenceThreshold",
-        "features.voiceMode.stt.model",
-        "features.voiceMode.tts.model",
-      ],
+      expected: ["features.dictation.stt.model"],
     },
   ])("classifies speech overrides for $name", ({ providers, expected }) => {
     const config = resolveConfigFromPersisted(
@@ -170,11 +152,6 @@ describe("server config", () => {
         version: 1,
         features: {
           dictation: { enabled: true, stt: { provider: providers.dictation } },
-          voiceMode: {
-            enabled: true,
-            stt: { provider: providers.voiceStt },
-            tts: { provider: providers.voiceTts },
-          },
         },
       },
       {

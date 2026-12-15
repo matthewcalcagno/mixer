@@ -1,7 +1,7 @@
+import type { TFunction } from "i18next";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
-import type { TFunction } from "i18next";
 import { StyleSheet } from "react-native-unistyles";
 import type { SpeechSettingsPatch } from "@mixer/protocol/speech/rpc-schemas";
 import {
@@ -20,7 +20,7 @@ import { useHostRuntimeIsConnected } from "@/runtime/host-runtime";
 import { SpeechProviderSheet } from "./speech-provider-sheet";
 import { useLocalSpeechModels } from "./use-local-speech-models";
 import {
-  getSpeechSite,
+  getDictationSpeechSite,
   summarizeSpeechSite,
   type SpeechSiteId,
   type SpeechSiteSummary,
@@ -70,10 +70,6 @@ export function HostVoicePage({ serverId }: { serverId: string }) {
     (enabled: boolean) => saveSwitch({ dictation: { enabled } }),
     [saveSwitch],
   );
-  const setVoiceModeEnabled = useCallback(
-    (enabled: boolean) => saveSwitch({ voiceMode: { enabled } }),
-    [saveSwitch],
-  );
   const openSheet = useCallback((siteId: SpeechSiteId) => {
     setSheet((current) => ({
       siteId,
@@ -107,14 +103,14 @@ export function HostVoicePage({ serverId }: { serverId: string }) {
       label={label}
       summary={summarizeSpeechSite({
         siteId,
-        site: getSpeechSite(features, siteId),
+        site: getDictationSpeechSite(features.dictation.stt),
         envOverrides,
         localModels: localModels.models,
       })}
       onOpen={openSheet}
     />
   );
-  const sheetSite = sheet ? getSpeechSite(features, sheet.siteId) : null;
+  const sheetSite = sheet ? getDictationSpeechSite(features.dictation.stt) : null;
 
   return (
     <View testID="voice-settings">
@@ -130,27 +126,10 @@ export function HostVoicePage({ serverId }: { serverId: string }) {
           {siteRow("dictation.stt", t("settings.voice.sites.dictationStt"))}
         </SettingsCard>
       </SettingsSection>
-      <SettingsSection
-        title={t("settings.voice.voiceMode.title")}
-        info={t("settings.voice.voiceMode.info")}
-        testID="voice-voice-mode"
-      >
-        <SettingsCard>
-          <FeatureSwitchRow
-            label={t("settings.voice.voiceMode.enabled")}
-            hint={t("settings.voice.voiceMode.enabledHint")}
-            envVar={envOverrides["features.voiceMode.enabled"]}
-            value={features.voiceMode.enabled}
-            onChange={setVoiceModeEnabled}
-          />
-          {siteRow("voiceMode.stt", t("settings.voice.sites.voiceModeStt"))}
-          {siteRow("voiceMode.tts", t("settings.voice.sites.voiceModeTts"))}
-        </SettingsCard>
-      </SettingsSection>
       {sheet && sheetSite && sheetSite.provider !== "unknown" ? (
         <SpeechProviderSheet
           key={sheet.openCount}
-          title={siteLabel(t, sheet.siteId)}
+          title={t("settings.voice.sites.dictationStt")}
           siteId={sheet.siteId}
           site={sheetSite}
           envOverrides={envOverrides}
@@ -163,17 +142,6 @@ export function HostVoicePage({ serverId }: { serverId: string }) {
       ) : null}
     </View>
   );
-}
-
-function siteLabel(t: TFunction, siteId: SpeechSiteId): string {
-  switch (siteId) {
-    case "dictation.stt":
-      return t("settings.voice.sites.dictationStt");
-    case "voiceMode.stt":
-      return t("settings.voice.sites.voiceModeStt");
-    case "voiceMode.tts":
-      return t("settings.voice.sites.voiceModeTts");
-  }
 }
 
 function FeatureSwitchRow({

@@ -167,16 +167,9 @@ export const ar: TranslationResources = {
       interrupt: "مقاطعة",
     },
     voice: {
-      enableVoiceMode: "تمكين الوضع الصوتي",
-      voiceMode: "وضع الصوت",
-      unmuteVoiceMode: "إلغاء كتم وضع الصوت",
-      muteVoiceMode: "وضع كتم الصوت",
       stopDictation: "توقف عن الإملاء",
       startDictation: "بدء الإملاء",
-      unmuteVoice: "إلغاء كتم الصوت",
-      muteVoice: "كتم الصوت",
       dictation: "الإملاء",
-      interruptBeforeVoice: "قم بمقاطعة الوكيل قبل بدء الوضع الصوتي",
     },
     attachments: {
       addImage: "أضف صورة",
@@ -275,6 +268,14 @@ export const ar: TranslationResources = {
     },
   },
   agentPanel: {
+    runningCommands: {
+      count: "{{count}} أوامر قيد التشغيل",
+      elapsed: "{{seconds}} ث",
+      stop: "إيقاف",
+      stopping: "جارٍ الإيقاف…",
+      stopLabel: "إيقاف {{command}}",
+      stopFailed: "تعذر إيقاف الأمر.",
+    },
     states: {
       notFound: "لم يتم العثور على Agent",
       failedToLoad: "فشل تحميل الوكيل",
@@ -1864,13 +1865,6 @@ export const ar: TranslationResources = {
       copied: "منقول",
     },
   },
-  realtimeVoice: {
-    actions: {
-      mute: "كتم صوت الوقت الحقيقي",
-      unmute: "إلغاء كتم صوت الوقت الحقيقي",
-      stop: "إيقاف الصوت في الوقت الحقيقي ومقاطعة الدوران",
-    },
-  },
   rewind: {
     tooltip: "الترجيع إلى هذه الرسالة",
     warning: "لا يمكن التراجع عن هذا الإجراء",
@@ -2223,6 +2217,7 @@ export const ar: TranslationResources = {
       terminal: "الطرفية",
       browser: "المتصفح",
       editor: "المحرر",
+      linters: "أدوات فحص الشيفرة",
       files: "الملفات",
       shortcuts: "الاختصارات",
       integrations: "التكامل",
@@ -2230,6 +2225,10 @@ export const ar: TranslationResources = {
       permissions: "الأذونات",
       diagnostics: "التشخيص",
       about: "عن",
+    },
+    linters: {
+      eslintHint:
+        "يفحص الملفات في المشاريع التي تحتوي على ملف eslint.config. فعّله فقط لمساحات العمل التي تثق بها، إذ يشغّل ESLint إعدادات المشروع وإضافاته على مضيف مساحة العمل.",
     },
     layout: en.settings.layout,
     editor: {
@@ -2378,19 +2377,11 @@ export const ar: TranslationResources = {
       unknownProvider: "حدّث التطبيق لإعداد {{provider}}",
       sites: {
         dictationStt: "تحويل الكلام إلى نص",
-        voiceModeStt: "الاستماع",
-        voiceModeTts: "التحدث",
       },
       dictation: {
         title: "الإملاء",
         enabled: "الإملاء",
         enabledHint: "تحدّث في مربع الرسالة بدلًا من الكتابة",
-      },
-      voiceMode: {
-        title: "وضع الصوت",
-        info: "يحوّل وضع الصوت كلامك إلى نص ويقرأ ردود الوكيل بصوت عالٍ.",
-        enabled: "وضع الصوت",
-        enabledHint: "تحدّث مع وكلائك دون استخدام يديك",
       },
       openai: {
         apiKey: "مفتاح API",
@@ -2690,12 +2681,10 @@ export const ar: TranslationResources = {
         cycleTheme: "موضوع الدورة",
         focusMessageInput: "التركيز على إدخال الرسالة",
         cycleAgentMode: "تبديل وضع الوكيل",
-        toggleVoiceMode: "تبديل الوضع الصوتي",
         startStopDictation: "بدء إملاء /stop",
         interruptAgent: "عامل المقاطعة",
         sendMessage: "أرسل رسالة",
         queueMessage: "رسالة قائمة الانتظار",
-        muteUnmuteVoiceMode: "كتم وضع الصوت /unmute",
         switchProject: "تبديل المشروع",
       },
       helpNotes: {

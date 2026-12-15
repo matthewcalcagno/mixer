@@ -116,9 +116,7 @@ Relative paths are resolved against `MIXER_HOME`. Existing worktrees remain wher
 
 ## Voice
 
-Voice is configured through `features.dictation` and `features.voiceMode`. Provider credentials and options live inline at `features.dictation.stt`, `features.voiceMode.stt`, and `features.voiceMode.tts`.
-
-For voice philosophy, architecture, and complete local/OpenAI setup examples, see [Voice docs](/docs/voice).
+Configure Dictation under `features.dictation`. See [Voice](/docs/voice) for speech-to-text providers and environment overrides.
 
 ## Bundled web UI
 
@@ -269,16 +267,6 @@ Set the persisted value in `config.json`:
 - `MIXER_LOG_FILE_ROTATE_SIZE`, override `log.file.rotate.maxSize`
 - `MIXER_LOG_FILE_ROTATE_COUNT`, override `log.file.rotate.maxFiles`
 - `MIXER_LOG`, `MIXER_LOG_FORMAT`, legacy log overrides (still supported)
-- `OPENAI_API_KEY`, `OPENAI_BASE_URL`, fallback speech credentials and base URL when neither a site value nor an endpoint env value is set
-- `OPENAI_STT_API_KEY`, `OPENAI_STT_BASE_URL`, speech-to-text key and base URL fallbacks when no value is saved at the dictation or voice-mode STT site
-- `OPENAI_TTS_API_KEY`, `OPENAI_TTS_BASE_URL`, text-to-speech key and base URL fallbacks when no value is saved at the voice-mode TTS site
-- `MIXER_VOICE_LLM_PROVIDER`, override voice LLM provider (`claude`, `codex`, `opencode`)
-- `MIXER_DICTATION_STT_PROVIDER`, `MIXER_VOICE_STT_PROVIDER`, `MIXER_VOICE_TTS_PROVIDER`, override voice provider selection (`local` or `openai`)
-- `MIXER_LOCAL_MODELS_DIR`, control local model directory
-- `MIXER_DICTATION_LOCAL_STT_MODEL`, override local dictation STT model
-- `MIXER_VOICE_LOCAL_STT_MODEL`, `MIXER_VOICE_LOCAL_TTS_MODEL`, override local voice STT/TTS models
-- `MIXER_DICTATION_LANGUAGE`, `MIXER_VOICE_LANGUAGE`, override dictation and voice STT language
-- `MIXER_VOICE_LOCAL_TTS_SPEAKER_ID`, `MIXER_VOICE_LOCAL_TTS_SPEED`, optional local voice TTS tuning
 
 ## Schema
 

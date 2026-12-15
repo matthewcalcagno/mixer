@@ -167,16 +167,9 @@ export const zhCN: TranslationResources = {
       interrupt: "中断",
     },
     voice: {
-      enableVoiceMode: "启用语音模式",
-      voiceMode: "语音模式",
-      unmuteVoiceMode: "取消静音语音模式",
-      muteVoiceMode: "静音语音模式",
       stopDictation: "停止听写",
       startDictation: "开始听写",
-      unmuteVoice: "取消静音",
-      muteVoice: "静音",
       dictation: "听写",
-      interruptBeforeVoice: "启动语音模式前请先中断 Agent",
     },
     attachments: {
       addImage: "添加图片",
@@ -275,6 +268,14 @@ export const zhCN: TranslationResources = {
     },
   },
   agentPanel: {
+    runningCommands: {
+      count: "{{count}} 条命令正在运行",
+      elapsed: "{{seconds}} 秒",
+      stop: "停止",
+      stopping: "正在停止…",
+      stopLabel: "停止 {{command}}",
+      stopFailed: "无法停止命令。",
+    },
     states: {
       notFound: "未找到 Agent",
       failedToLoad: "加载 Agent 失败",
@@ -1841,13 +1842,6 @@ export const zhCN: TranslationResources = {
       copied: "已复制",
     },
   },
-  realtimeVoice: {
-    actions: {
-      mute: "静音 realtime voice",
-      unmute: "取消静音 realtime voice",
-      stop: "停止 realtime voice 并中断 turn",
-    },
-  },
   rewind: {
     tooltip: "回退到此消息",
     warning: "此操作无法撤销",
@@ -2164,6 +2158,7 @@ export const zhCN: TranslationResources = {
       terminal: "终端",
       browser: "浏览器",
       editor: "编辑器",
+      linters: "代码检查",
       files: "文件",
       shortcuts: "快捷键",
       integrations: "集成",
@@ -2171,6 +2166,10 @@ export const zhCN: TranslationResources = {
       permissions: "权限",
       diagnostics: "诊断",
       about: "关于",
+    },
+    linters: {
+      eslintHint:
+        "检查包含 eslint.config 文件的项目。仅为可信的工作区启用此选项：ESLint 会在工作区主机上运行项目配置和插件。",
     },
     layout: en.settings.layout,
     editor: {
@@ -2318,19 +2317,11 @@ export const zhCN: TranslationResources = {
       unknownProvider: "更新应用以配置 {{provider}}",
       sites: {
         dictationStt: "语音转文字",
-        voiceModeStt: "聆听",
-        voiceModeTts: "朗读",
       },
       dictation: {
         title: "听写",
         enabled: "听写",
         enabledHint: "对着消息框说话，无需打字",
-      },
-      voiceMode: {
-        title: "语音模式",
-        info: "语音模式会转写你说的话，并朗读智能体的回复。",
-        enabled: "语音模式",
-        enabledHint: "免手动与智能体对话",
       },
       openai: {
         apiKey: "API 密钥",
@@ -2624,12 +2615,10 @@ export const zhCN: TranslationResources = {
         cycleTheme: "循环切换主题",
         focusMessageInput: "聚焦消息输入框",
         cycleAgentMode: "循环切换代理模式",
-        toggleVoiceMode: "切换语音模式",
         startStopDictation: "开始/停止听写",
         interruptAgent: "中断 Agent",
         sendMessage: "发送消息",
         queueMessage: "消息排队",
-        muteUnmuteVoiceMode: "静音/取消静音语音模式",
         switchProject: "切换项目",
       },
       helpNotes: {

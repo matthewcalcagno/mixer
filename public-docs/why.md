@@ -26,7 +26,7 @@ Configure [workspace scripts](/docs/worktrees#scripts-and-services) to start dev
 
 Mixer runs the coding agents you already use, with your subscriptions, credentials, configuration, skills, and MCP servers. Your agents work with the files and tools on your machine. See [supported providers](/docs/supported-providers).
 
-Dictate tasks or use [voice mode](/docs/voice). Speech-to-text and text-to-speech run locally by default, with cloud providers available in settings.
+[Dictate tasks](/docs/voice) with local speech-to-text or configure an OpenAI-compatible provider.
 
 ## Continue from another device
 

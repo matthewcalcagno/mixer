@@ -74,7 +74,7 @@ Happy Coder 提供 CLI，用于启动被包装的会话，以及创建远程会�
 
 ## 语音 {#voice}
 
-两款产品都支持语音交互。Mixer 可以在设备上本地运行语音转文字和文字转语音。
+Mixer 支持本地语音转文字，可以用来听写。
 
 ## 对比 {#comparison}
 
@@ -101,7 +101,7 @@ Happy Coder 提供 CLI，用于启动被包装的会话，以及创建远程会�
 | 每个 worktree 的开发服务器 URL | 是（`web--fix-auth--my-app.localhost`）                                            | -                                         |
 | 套餐用量                       | 是                                                                                 | -                                         |
 | 插件                           | 是（新界面、面板、Agent hook 和 Provider，同一个插件可在桌面端、Web 和移动端运行） | 否                                        |
-| 语音                           | 是（本地语音输入、实时语音）                                                       | 是                                        |
+| 语音                           | 本地听写                                                                           | 是                                        |
 | 遥测                           | 无                                                                                 | -                                         |
 
 另请参阅：[Mixer 与 Conductor 对比](/alternatives/conductor)、[Mixer 与 Superset 对比](/alternatives/superset)、[Mixer 与 OpenChamber 对比](/alternatives/openchamber)。

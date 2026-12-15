@@ -1,4 +1,5 @@
 import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
+import type { RunningCommand } from "@mixer/protocol/messages";
 import { parseClaudeCodeVersion } from "./model-manifest.js";
 
 /** Process-local background ownership. Completion delivery can follow an empty roster. */
@@ -6,11 +7,21 @@ export class ClaudeRuntimeSafety {
   private supported = false;
   private liveTasks = new Set<string>();
   private readonly awaitingNotifications = new Set<string>();
+  private shellTasks = new Map<string, RunningCommand>();
+
+  listRunningCommands(): RunningCommand[] {
+    return [...this.shellTasks.values()];
+  }
+
+  hasRunningCommand(id: string): boolean {
+    return this.shellTasks.has(id);
+  }
 
   reset(): void {
     this.supported = false;
     this.liveTasks.clear();
     this.awaitingNotifications.clear();
+    this.shellTasks.clear();
   }
 
   observe(message: SDKMessage): void {
@@ -30,9 +41,21 @@ export class ClaudeRuntimeSafety {
       this.supported = true;
       this.liveTasks = new Set(message.tasks.map((task) => task.task_id));
       for (const id of this.liveTasks) this.awaitingNotifications.add(id);
+      const shellTasks = new Map<string, RunningCommand>();
+      for (const task of message.tasks) {
+        if (task.task_type !== "local_bash") continue;
+        shellTasks.set(task.task_id, {
+          id: task.task_id,
+          command: task.description,
+          startedAt: this.shellTasks.get(task.task_id)?.startedAt ?? Date.now(),
+          canStop: true,
+        });
+      }
+      this.shellTasks = shellTasks;
     }
     if (message.subtype === "task_notification") {
       this.awaitingNotifications.delete(message.task_id);
+      this.shellTasks.delete(message.task_id);
     }
   }
 

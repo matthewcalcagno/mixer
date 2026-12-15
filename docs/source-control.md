@@ -82,6 +82,10 @@ after Git commits successfully; a failed push offers Push without restoring the
 already-committed message. Keep the empty Changes group while staged files exist,
 then hide resource groups when the repository becomes clean.
 
+If commit or a remote operation fails without a specific recovery action, open
+an alert with the command output. Keep the error in Source Control after the
+alert closes so users can reopen or copy the output while fixing the failure.
+
 ## Safety and ownership
 
 The index/worktree status pair defines conflicts. Checking a single letter misclassifies

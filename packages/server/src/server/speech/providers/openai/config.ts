@@ -25,7 +25,6 @@ function firstString(...values: (string | undefined)[]): string | undefined {
 
 type Features = NonNullable<PersistedConfig["features"]>;
 type SttSite = NonNullable<NonNullable<Features["dictation"]>["stt"]>;
-type TtsSite = NonNullable<NonNullable<Features["voiceMode"]>["tts"]>;
 
 function resolveStt(
   site: SttSite | undefined,
@@ -47,23 +46,6 @@ function resolveStt(
   };
 }
 
-function resolveTts(
-  site: TtsSite | undefined,
-  env: NodeJS.ProcessEnv,
-): Partial<TTSConfig> | undefined {
-  const config = site?.provider === "openai" ? site : undefined;
-  const apiKey = firstString(config?.apiKey, env.OPENAI_TTS_API_KEY, env.OPENAI_API_KEY);
-  if (!apiKey) return undefined;
-  const baseUrl = firstString(config?.baseUrl, env.OPENAI_TTS_BASE_URL, env.OPENAI_BASE_URL);
-  return {
-    apiKey,
-    ...(baseUrl ? { baseUrl } : {}),
-    model: firstString(env.TTS_MODEL, config?.model) ?? DEFAULT_OPENAI_TTS_MODEL,
-    voice: firstString(env.TTS_VOICE, config?.voice) ?? "alloy",
-    responseFormat: "pcm",
-  };
-}
-
 export function resolveOpenAiSpeechConfig(params: {
   env: NodeJS.ProcessEnv;
   persisted: PersistedConfig;
@@ -71,12 +53,5 @@ export function resolveOpenAiSpeechConfig(params: {
 }): OpenAiSpeechProviderConfig | undefined {
   const { env, persisted } = params;
   const dictationStt = resolveStt(persisted.features?.dictation?.stt, env);
-  const stt = resolveStt(persisted.features?.voiceMode?.stt, env);
-  const tts = resolveTts(persisted.features?.voiceMode?.tts, env);
-  if (!dictationStt && !stt && !tts) return undefined;
-  return {
-    ...(dictationStt ? { dictationStt } : {}),
-    ...(stt ? { stt } : {}),
-    ...(tts ? { tts } : {}),
-  };
+  return dictationStt ? { dictationStt } : undefined;
 }

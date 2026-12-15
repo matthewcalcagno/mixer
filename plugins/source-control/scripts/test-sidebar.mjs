@@ -73,6 +73,14 @@ try {
     );
     browser("find", "role", "button", "click", "--name", "Commit staged changes", "--exact");
     browser("wait", "--text", title);
+    if (code !== "empty-cherry-pick") {
+      browser("wait", "--text", "diagnostic output");
+      browser("find", "role", "button", "click", "--name", `Close ${title}`, "--exact");
+      assert.equal(
+        evaluate("document.querySelector('[aria-label=\"Commit message\"]').value"),
+        "preserve my identity draft",
+      );
+    }
     assert.equal(evaluate("document.body.textContent.includes('diagnostic output')"), false);
     browser("find", "role", "button", "click", "--name", "Dismiss Git error", "--exact");
   }

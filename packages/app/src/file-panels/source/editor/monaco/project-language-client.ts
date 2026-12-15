@@ -105,6 +105,8 @@ interface ProjectLanguageClientOptions {
   editor: monaco.editor.IStandaloneCodeEditor;
   model: monaco.editor.ITextModel;
   language: string;
+  diagnosticsOnly?: boolean;
+  signal?: AbortSignal;
   extendedFeatures?: boolean;
   onError(message: string): void;
   onProgress(message: string, cancel?: () => void): void;
@@ -192,6 +194,7 @@ export async function connectProjectLanguageService(
     new BrowserMessageWriter(ports.port1),
   );
   const channelId = crypto.randomUUID();
+  const markerOwner = options.diagnosticsOnly ? `${language}:${channelId}` : "workspace-lsp";
   let uri = model.uri.toString();
   let textDocument = { uri };
   let serverRoot = "";
@@ -257,7 +260,7 @@ export async function connectProjectLanguageService(
     diagnostics = message.diagnostics;
     monaco.editor.setModelMarkers(
       model,
-      "workspace-lsp",
+      markerOwner,
       diagnostics.map((diagnostic) => ({
         ...range(diagnostic.range),
         message: diagnostic.message,
@@ -329,7 +332,7 @@ export async function connectProjectLanguageService(
       progress.clear();
       reportProgress("");
     }
-    const surface = document.getElementById("editor");
+    const surface = options.diagnosticsOnly ? null : document.getElementById("editor");
     surface?.setAttribute("data-language-service-state", state.state);
     if (surface && state.state === "restarting") {
       surface.setAttribute(
@@ -341,15 +344,24 @@ export async function connectProjectLanguageService(
     else if (state.state === "failed") onError(state.message);
     else onError("Reconnecting language services…");
   });
+  function disconnect() {
+    if (disposed) return;
+    options.signal?.removeEventListener("abort", disconnect);
+    disposed = true;
+    window.parent.postMessage({ type: "language-disconnect", channelId }, window.location.origin);
+    if (!model.isDisposed()) monaco.editor.setModelMarkers(model, markerOwner, []);
+    connection.dispose();
+    ports.port1.close();
+  }
+  options.signal?.addEventListener("abort", disconnect, { once: true });
   connection.listen();
   window.parent.postMessage(
     { type: "language-connect", language, channelId, restart: options.restart },
     window.location.origin,
     [ports.port2],
   );
-  let initialized;
-  try {
-    initialized = await connection.sendRequest(InitializeRequest.type, {
+  async function initialize() {
+    const initialized = await connection.sendRequest(InitializeRequest.type, {
       processId: null,
       rootUri: null,
       capabilities: {},
@@ -360,10 +372,8 @@ export async function connectProjectLanguageService(
     if (uri.startsWith(workspaceRoot)) uri = serverRoot + uri.slice(workspaceRoot.length);
     textDocument = { uri };
     if (model.isDisposed()) {
-      window.parent.postMessage({ type: "language-disconnect", channelId }, window.location.origin);
-      connection.dispose();
-      ports.port1.close();
-      return { dispose() {} };
+      disconnect();
+      return undefined;
     }
     await connection.sendNotification(InitializedNotification.type, {});
     const languageId = jsxLanguages[model.uri.path.split(".").pop() ?? ""] ?? model.getLanguageId();
@@ -374,12 +384,20 @@ export async function connectProjectLanguageService(
     // advertising ready providers; the host and language server must have processed didOpen.
     if (initialized.capabilities.documentSymbolProvider)
       await connection.sendRequest(DocumentSymbolRequest.type, { textDocument });
+    if (language === "typescript") {
+      disableStandaloneTypeScriptServices();
+      monaco.editor.setModelMarkers(model, model.getLanguageId(), []);
+    }
+    return initialized;
+  }
+  let initialized;
+  try {
+    initialized = await initialize();
   } catch (error) {
-    window.parent.postMessage({ type: "language-disconnect", channelId }, window.location.origin);
-    connection.dispose();
-    ports.port1.close();
+    disconnect();
     throw error;
   }
+  if (!initialized || options.diagnosticsOnly) return { dispose: disconnect };
   const capabilities = initialized.capabilities;
   const approvedCommands = new Set(
     z.object({ editCommands: z.array(z.string()).default([]) }).parse(initialized).editCommands,
@@ -398,10 +416,6 @@ export async function connectProjectLanguageService(
       loadReference,
     }),
   );
-  if (language === "typescript") {
-    disableStandaloneTypeScriptServices();
-    monaco.editor.setModelMarkers(model, model.getLanguageId(), []);
-  }
   registrations.push(
     model.onDidChangeContent(() => {
       // Keep visible markers until the next report. Code actions need current ranges.
@@ -863,17 +877,13 @@ export async function connectProjectLanguageService(
   document.getElementById("editor")?.setAttribute("data-language-service-state", "ready");
   return {
     dispose() {
-      disposed = true;
       closeReference?.();
       reportProgress("");
-      window.parent.postMessage({ type: "language-disconnect", channelId }, window.location.origin);
       document.getElementById("editor")?.removeAttribute("data-language-service");
       for (const registration of registrations) registration.dispose();
       for (const reference of extraModels) reference.dispose();
-      if (!model.isDisposed()) monaco.editor.setModelMarkers(model, "workspace-lsp", []);
       void connection.sendNotification(DidCloseTextDocumentNotification.type, { textDocument });
-      connection.dispose();
-      ports.port1.close();
+      disconnect();
     },
   };
 }

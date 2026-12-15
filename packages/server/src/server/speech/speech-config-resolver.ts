@@ -4,11 +4,7 @@ import type { PersistedConfig } from "../persisted-config.js";
 import type { MixerOpenAIConfig, MixerSpeechConfig } from "../bootstrap.js";
 import { resolveLocalSpeechConfig } from "./providers/local/config.js";
 import { resolveOpenAiSpeechConfig } from "./providers/openai/config.js";
-import {
-  SpeechProviderIdSchema,
-  type RequestedSpeechProvider,
-  type RequestedSpeechProviders,
-} from "./speech-types.js";
+import { SpeechProviderIdSchema, type RequestedSpeechProviders } from "./speech-types.js";
 
 const OptionalSpeechProviderSchema = z
   .string()
@@ -36,117 +32,30 @@ const OptionalBooleanFlagSchema = z
     return undefined;
   });
 
-const RequestedSpeechProvidersSchema = z.object({
-  dictationStt: OptionalSpeechProviderSchema.default("local"),
-  voiceTurnDetection: OptionalSpeechProviderSchema.default("local"),
-  voiceStt: OptionalSpeechProviderSchema.default("local"),
-  voiceTts: OptionalSpeechProviderSchema.default("local"),
-});
-
-// Dictation is on unless turned off. Voice mode is opt-in: it downloads its own models and
-// runs a hidden agent, so a host only pays for it once someone turns it on.
 export const DICTATION_ENABLED_BY_DEFAULT = true;
-export const VOICE_MODE_ENABLED_BY_DEFAULT = false;
 
-function resolveOptionalBooleanFlag(value: unknown, fallback: boolean): boolean {
-  return OptionalBooleanFlagSchema.parse(value) ?? fallback;
-}
-
-interface FeatureProviderInputs {
-  configuredValue: string | undefined;
-  enabled: boolean;
-}
-
-function firstSpeechDefinedValue<T>(values: Array<T | null | undefined>): T | undefined {
-  for (const value of values) {
-    if (value !== undefined && value !== null) {
-      return value;
-    }
-  }
-  return undefined;
-}
-
-function buildFeatureProviderInputs(params: {
-  env: NodeJS.ProcessEnv;
-  persisted: PersistedConfig;
-}): Record<keyof RequestedSpeechProviders, FeatureProviderInputs> {
-  const voiceModeEnabled = resolveOptionalBooleanFlag(
-    firstSpeechDefinedValue<string | boolean>([
-      params.env.MIXER_VOICE_MODE_ENABLED,
-      params.persisted.features?.voiceMode?.enabled,
-    ]),
-    VOICE_MODE_ENABLED_BY_DEFAULT,
-  );
-  return {
-    dictationStt: {
-      configuredValue: firstSpeechDefinedValue<string>([
-        params.env.MIXER_DICTATION_STT_PROVIDER,
-        params.persisted.features?.dictation?.stt?.provider,
-      ]),
-      enabled: resolveOptionalBooleanFlag(
-        firstSpeechDefinedValue<string | boolean>([
-          params.env.MIXER_DICTATION_ENABLED,
-          params.persisted.features?.dictation?.enabled,
-        ]),
-        DICTATION_ENABLED_BY_DEFAULT,
-      ),
-    },
-    voiceTurnDetection: {
-      configuredValue: firstSpeechDefinedValue<string>([
-        params.env.MIXER_VOICE_TURN_DETECTION_PROVIDER,
-        params.persisted.features?.voiceMode?.turnDetection?.provider,
-      ]),
-      enabled: voiceModeEnabled,
-    },
-    voiceStt: {
-      configuredValue: firstSpeechDefinedValue<string>([
-        params.env.MIXER_VOICE_STT_PROVIDER,
-        params.persisted.features?.voiceMode?.stt?.provider,
-      ]),
-      enabled: voiceModeEnabled,
-    },
-    voiceTts: {
-      configuredValue: firstSpeechDefinedValue<string>([
-        params.env.MIXER_VOICE_TTS_PROVIDER,
-        params.persisted.features?.voiceMode?.tts?.provider,
-      ]),
-      enabled: voiceModeEnabled,
-    },
-  };
-}
-
-function buildRequestedFeatureProvider(
-  inputs: FeatureProviderInputs,
-  parsedValue: z.infer<typeof SpeechProviderIdSchema>,
-): RequestedSpeechProvider {
-  return {
-    provider: parsedValue,
-    explicit: inputs.configuredValue !== undefined,
-    enabled: inputs.enabled,
-  };
-}
-
-export function resolveRequestedSpeechProviders(params: {
+export function resolveRequestedSpeechProviders({
+  env,
+  persisted,
+}: {
   env: NodeJS.ProcessEnv;
   persisted: PersistedConfig;
 }): RequestedSpeechProviders {
-  const featureProviders = buildFeatureProviderInputs(params);
-
-  const parsed = RequestedSpeechProvidersSchema.parse({
-    dictationStt: featureProviders.dictationStt.configuredValue ?? "local",
-    voiceTurnDetection: featureProviders.voiceTurnDetection.configuredValue ?? "local",
-    voiceStt: featureProviders.voiceStt.configuredValue ?? "local",
-    voiceTts: featureProviders.voiceTts.configuredValue ?? "local",
-  });
-
+  const dictation = persisted.features?.dictation;
+  const provider = env.MIXER_DICTATION_STT_PROVIDER ?? dictation?.stt?.provider;
+  const enabled = OptionalBooleanFlagSchema.parse(
+    env.MIXER_DICTATION_ENABLED ?? dictation?.enabled,
+  );
+  const disabled = { provider: "local", explicit: false, enabled: false } as const;
   return {
-    dictationStt: buildRequestedFeatureProvider(featureProviders.dictationStt, parsed.dictationStt),
-    voiceTurnDetection: buildRequestedFeatureProvider(
-      featureProviders.voiceTurnDetection,
-      parsed.voiceTurnDetection,
-    ),
-    voiceStt: buildRequestedFeatureProvider(featureProviders.voiceStt, parsed.voiceStt),
-    voiceTts: buildRequestedFeatureProvider(featureProviders.voiceTts, parsed.voiceTts),
+    dictationStt: {
+      provider: OptionalSpeechProviderSchema.parse(provider) ?? "local",
+      explicit: provider !== undefined,
+      enabled: enabled ?? DICTATION_ENABLED_BY_DEFAULT,
+    },
+    voiceTurnDetection: disabled,
+    voiceStt: disabled,
+    voiceTts: disabled,
   };
 }
 

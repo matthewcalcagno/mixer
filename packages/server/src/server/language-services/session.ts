@@ -1,7 +1,7 @@
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
-import { realpath, mkdir } from "node:fs/promises";
+import { realpath, mkdir, readFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   CancellationTokenSource,
@@ -222,6 +222,21 @@ export class WorkspaceLanguageSession {
         .replaceAll("${workspaceUri}", pathToFileURL(root).href)
         .replaceAll("${serverData}", JSON.stringify(serverData).slice(1, -1)),
     ) as LanguageServerRegistration;
+    if (registration.id === "typescript") {
+      const settingsPath = path.join(root, ".vscode", "settings.json");
+      const settingsText = await readFile(settingsPath, "utf8").catch(() => undefined);
+      if (settingsText !== undefined) {
+        const ts = await import("typescript");
+        const parsed = ts.parseConfigFileTextToJson(settingsPath, settingsText);
+        const settings = z
+          .object({ "js/ts.implicitProjectConfig.checkJs": z.boolean().optional() })
+          .safeParse(parsed.config);
+        const checkJs = settings.data?.["js/ts.implicitProjectConfig.checkJs"];
+        if (!parsed.error && checkJs !== undefined) {
+          expanded.settings = { implicitProjectConfiguration: { checkJs } };
+        }
+      }
+    }
     if (registration.id === "typescript" && documentUri) {
       const tsserver = await workspaceTsserver(root, documentUri);
       if (tsserver) {

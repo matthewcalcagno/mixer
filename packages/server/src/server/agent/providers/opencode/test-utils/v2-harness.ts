@@ -92,6 +92,7 @@ export class V2Harness {
     server: { info: unexpected },
     shell: {
       list: async () => ({ location: { directory: this.info.location.directory }, data: [] }),
+      remove: unexpected,
     },
     plugin: {
       list: async () => ({

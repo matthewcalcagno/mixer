@@ -1,11 +1,7 @@
 import type { SpeechSettingsPatch } from "@mixer/protocol/speech/rpc-schemas";
 import {
-  SPEECH_SITE_KIND,
-  buildSpeechSitePatch,
   resolveOpenAiModel,
-  resolveOpenAiVoice,
   speechSiteFieldPath,
-  type SpeechModelKind,
   type SpeechProvider,
   type SpeechSite,
   type SpeechSiteId,
@@ -21,13 +17,7 @@ export interface SpeechProviderFormSnapshot {
   envOverrides: Record<string, string>;
 }
 
-export type SpeechProviderField =
-  | "provider"
-  | "model"
-  | "apiKey"
-  | "baseUrl"
-  | "language"
-  | "voice";
+export type SpeechProviderField = "provider" | "model" | "apiKey" | "baseUrl" | "language";
 
 // An env var set for one of these is only a fallback: a value saved in the sheet wins,
 // so the field stays editable. Every other field is decided by its env var.
@@ -40,7 +30,6 @@ export interface SpeechProviderFieldSource {
 }
 
 export interface SpeechProviderFormState {
-  kind: SpeechModelKind;
   provider: SpeechProvider;
   /** The local model the user picked in this sheet; null keeps the saved or default model. */
   localModel: string | null;
@@ -50,7 +39,6 @@ export interface SpeechProviderFormState {
   baseUrl: string;
   openAiModel: string;
   language: string;
-  voice: string;
   fields: Record<SpeechProviderField, SpeechProviderFieldSource>;
   saving: boolean;
   canSave: boolean;
@@ -71,7 +59,6 @@ export interface SpeechProviderFormModel {
   setBaseUrl: (value: string) => void;
   setOpenAiModel: (value: string) => void;
   setLanguage: (value: string) => void;
-  setVoice: (value: string) => void;
   /** Sends the changed fields through `save`; the inputs survive a failed save. */
   save: (
     save: (patch: SpeechSettingsPatch) => Promise<unknown>,
@@ -81,19 +68,16 @@ export interface SpeechProviderFormModel {
 interface OpenAiValues {
   baseUrl: string;
   openAiModel: string;
-  voice: string;
 }
 
 export function openSpeechProviderForm(
   snapshot: SpeechProviderFormSnapshot,
 ): SpeechProviderFormModel {
   const { siteId, site, envOverrides } = snapshot;
-  const kind = SPEECH_SITE_KIND[siteId];
   const savedOpenAi = site.provider === "openai" ? site : undefined;
   const initialOpenAi: OpenAiValues = {
     baseUrl: savedOpenAi?.baseUrl ?? "",
-    openAiModel: resolveOpenAiModel(kind, savedOpenAi?.model),
-    voice: resolveOpenAiVoice(savedOpenAi?.voice),
+    openAiModel: resolveOpenAiModel(savedOpenAi?.model),
   };
   const initialLanguage = site.language ?? "";
   // The daemon reports env vars for the provider that is in effect, so they only describe the
@@ -108,7 +92,6 @@ export function openSpeechProviderForm(
   let closed = false;
 
   let state: SpeechProviderFormState = derive({
-    kind,
     provider: site.provider,
     localModel: null,
     savedLocalModel: site.provider === "local" ? site.model : undefined,
@@ -131,7 +114,7 @@ export function openSpeechProviderForm(
 
   function isChanged(next: SpeechProviderFormState): boolean {
     if (next.provider !== site.provider) return true;
-    if (kind === "stt" && next.language.trim() !== initialLanguage) return true;
+    if (next.language.trim() !== initialLanguage) return true;
     if (next.provider === "local") {
       return next.localModel !== null && next.localModel !== next.savedLocalModel;
     }
@@ -139,15 +122,13 @@ export function openSpeechProviderForm(
   }
 
   function changedOpenAiFields(next: SpeechProviderFormState): (keyof OpenAiValues)[] {
-    const keys: (keyof OpenAiValues)[] =
-      kind === "stt" ? ["baseUrl", "openAiModel"] : ["baseUrl", "openAiModel", "voice"];
+    const keys: (keyof OpenAiValues)[] = ["baseUrl", "openAiModel"];
     return keys.filter((key) => next[key].trim() !== initialOpenAi[key]);
   }
 
   function buildSitePatch(next: SpeechProviderFormState): SpeechSitePatch {
     const language = next.language.trim();
     const languagePatch: Record<string, string | null> =
-      kind === "stt" &&
       !next.fields.language.readOnly &&
       (language !== initialLanguage || (next.provider !== site.provider && language.length > 0))
         ? { language: language || null }
@@ -205,10 +186,9 @@ export function openSpeechProviderForm(
     setBaseUrl: (baseUrl) => edit({ baseUrl }),
     setOpenAiModel: (openAiModel) => edit({ openAiModel }),
     setLanguage: (language) => edit({ language }),
-    setVoice: (voice) => edit({ voice }),
     async save(save) {
       if (!state.canSave) return { status: "skipped" };
-      const patch = buildSpeechSitePatch(siteId, buildSitePatch(state));
+      const patch = { dictation: { stt: buildSitePatch(state) } };
       publish({ ...state, saving: true });
       try {
         await save(patch);
@@ -235,6 +215,5 @@ function buildFieldSources(
     apiKey: source("apiKey"),
     baseUrl: source("baseUrl"),
     language: source("language"),
-    voice: source("voice"),
   };
 }

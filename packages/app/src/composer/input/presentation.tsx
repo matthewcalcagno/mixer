@@ -32,6 +32,7 @@ export function ComposerInputPresentation({
   inputWrapperRef,
   inputWrapperStyle,
   inputPointerEvents,
+  headerSlot,
   attachmentSlot,
   showFullscreenButton,
   onEnter,
@@ -47,6 +48,7 @@ export function ComposerInputPresentation({
   inputWrapperRef: Ref<View>;
   inputWrapperStyle: ViewProps["style"];
   inputPointerEvents: ViewProps["pointerEvents"];
+  headerSlot?: ReactNode;
   attachmentSlot: ReactNode;
   showFullscreenButton: boolean;
   onEnter: () => void;
@@ -101,6 +103,7 @@ export function ComposerInputPresentation({
           style={fullscreen ? styles.fullscreenInputWrapper : inputWrapperStyle}
           pointerEvents={inputPointerEvents}
         >
+          {headerSlot}
           {fullscreen ? null : attachmentSlot}
           <View style={fullscreen ? styles.fullscreenTextSurface : styles.inlineTextSurface}>
             {surface}

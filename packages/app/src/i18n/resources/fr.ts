@@ -170,16 +170,9 @@ export const fr: TranslationResources = {
       interrupt: "Interrompre",
     },
     voice: {
-      enableVoiceMode: "Activer le mode vocal",
-      voiceMode: "Mode vocal",
-      unmuteVoiceMode: "Réactiver le micro du mode vocal",
-      muteVoiceMode: "Couper le micro du mode vocal",
       stopDictation: "Arrêter la dictée",
       startDictation: "Démarrer la dictée",
-      unmuteVoice: "Réactiver le micro",
-      muteVoice: "Couper le micro",
       dictation: "Dictée",
-      interruptBeforeVoice: "Interrompez l’agent avant de démarrer le mode vocal",
     },
     attachments: {
       addImage: "Ajouter une image",
@@ -279,6 +272,14 @@ export const fr: TranslationResources = {
     },
   },
   agentPanel: {
+    runningCommands: {
+      count: "{{count}} commandes en cours",
+      elapsed: "{{seconds}} s",
+      stop: "Arrêter",
+      stopping: "Arrêt en cours…",
+      stopLabel: "Arrêter {{command}}",
+      stopFailed: "Impossible d’arrêter la commande.",
+    },
     states: {
       notFound: "Agent introuvable",
       failedToLoad: "Impossible de charger l’agent",
@@ -1911,13 +1912,6 @@ export const fr: TranslationResources = {
       copied: "Copié",
     },
   },
-  realtimeVoice: {
-    actions: {
-      mute: "Couper la voix en temps réel",
-      unmute: "Réactiver la voix en temps réel",
-      stop: "Arrêter la voix en temps réel et interrompre le tour",
-    },
-  },
   rewind: {
     tooltip: "Revenir à ce message",
     warning: "Cette action est irréversible",
@@ -2237,6 +2231,7 @@ export const fr: TranslationResources = {
       terminal: "Terminal",
       browser: "Navigateur",
       editor: "Éditeur",
+      linters: "Analyse du code",
       files: "Fichiers",
       shortcuts: "Raccourcis",
       integrations: "Intégrations",
@@ -2244,6 +2239,10 @@ export const fr: TranslationResources = {
       permissions: "Autorisations",
       diagnostics: "Diagnostic",
       about: "À propos",
+    },
+    linters: {
+      eslintHint:
+        "Analyse les fichiers des projets qui possèdent un fichier eslint.config. Activez cette option uniquement pour les espaces de travail de confiance : ESLint exécute la configuration et les extensions du projet sur leur hôte.",
     },
     layout: en.settings.layout,
     editor: {
@@ -2392,19 +2391,11 @@ export const fr: TranslationResources = {
       unknownProvider: "Mettez à jour l'app pour configurer {{provider}}",
       sites: {
         dictationStt: "Transcription",
-        voiceModeStt: "Écoute",
-        voiceModeTts: "Parole",
       },
       dictation: {
         title: "Dictée",
         enabled: "Dictée",
         enabledHint: "Parlez dans la zone de message au lieu de taper",
-      },
-      voiceMode: {
-        title: "Mode vocal",
-        info: "Le mode vocal transcrit ce que vous dites et lit à voix haute les réponses de l'agent.",
-        enabled: "Mode vocal",
-        enabledHint: "Parlez à vos agents sans les mains",
       },
       openai: {
         apiKey: "Clé d'API",
@@ -2713,12 +2704,10 @@ export const fr: TranslationResources = {
         cycleTheme: "Parcourir les thèmes",
         focusMessageInput: "Aller à la zone de saisie",
         cycleAgentMode: "Parcourir les modes de l’agent",
-        toggleVoiceMode: "Activer/désactiver le mode vocal",
         startStopDictation: "Démarrer/arrêter la dictée",
         interruptAgent: "Interrompre l’agent",
         sendMessage: "Envoyer le message",
         queueMessage: "Mettre le message en file d’attente",
-        muteUnmuteVoiceMode: "Couper/réactiver le micro en mode vocal",
         switchProject: "Changer de projet",
       },
       helpNotes: {

@@ -69,6 +69,7 @@ let jsonConnection: monaco.IDisposable | null = null;
 let jsonConnectionAttempt = 0;
 let jsonConnectionPending = false;
 let projectConnection: monaco.IDisposable | null = null;
+let eslintConnection: { key: string; controller: AbortController } | null = null;
 let gitAnnotations: GitAnnotations | null = null;
 let errorLens: monaco.IDisposable | null = null;
 let diffEditor: monaco.editor.IStandaloneDiffEditor | null = null;
@@ -278,9 +279,10 @@ async function configure(configuration: EditorConfiguration) {
   editorOwnsHistory = configuration.historyOwner === "editor";
   incrementalBufferChanges = configuration.incrementalBufferChanges === true;
   extendedLanguageFeatures = configuration.extendedLanguageFeatures === true;
-  languageProviders = configuration.projectLanguageServices
+  const providers = configuration.projectLanguageServices
     ? (configuration.languageProviders ?? LEGACY_LANGUAGE_PROVIDERS)
     : [];
+  languageProviders = providers.filter(({ id }) => id !== "eslint");
   const language = await configureProviderLanguage(configuration);
   await configureTheme(configuration.theme);
   if (disposed) return;
@@ -402,6 +404,7 @@ async function configure(configuration: EditorConfiguration) {
       filename: configuration.filename,
       restart: restartLanguageServices,
     });
+  updateESLint(eslintKey(configuration, providers), restartLanguageServices);
   restartLanguageServices = false;
   gitAnnotations?.configure(configuration);
   configureVim(editor, configuration.vimEnabled);
@@ -548,6 +551,61 @@ async function showReview(
   renderHighlightedViewport(diffEditor.getModifiedEditor());
   await viewModel.waitForDiff();
   if (!disposed && diffViewModel === viewModel) emit({ type: "ready" });
+}
+
+function eslintKey(configuration: EditorConfiguration, providers: readonly LanguageProvider[]) {
+  if (!configuration.eslintEnabled || !selectedLanguageMode) return null;
+  const eslint = providers.find(({ id }) => id === "eslint");
+  const mode = languageServiceId(selectedLanguageMode.id);
+  if (
+    eslint?.status !== "available" ||
+    !eslint.documents.some(({ languageId }) => languageId === mode)
+  )
+    return null;
+  return JSON.stringify([eslint.revision, mode]);
+}
+
+function updateESLint(key: string | null, restart: boolean) {
+  if (!restart && key === (eslintConnection?.key ?? null)) return;
+  eslintConnection?.controller.abort();
+  eslintConnection = null;
+  const model = textModel;
+  if (!model || !editor) return;
+  monaco.editor.setModelMarkers(model, "eslint-status", []);
+  if (!key) return;
+  const controller = new AbortController();
+  eslintConnection = { key, controller };
+  const onError = (message: string) => {
+    if (controller.signal.aborted || model.isDisposed()) return;
+    monaco.editor.setModelMarkers(
+      model,
+      "eslint-status",
+      message
+        ? [
+            {
+              startLineNumber: 1,
+              startColumn: 1,
+              endLineNumber: 1,
+              endColumn: 2,
+              source: "ESLint",
+              severity: monaco.MarkerSeverity.Warning,
+              message,
+            },
+          ]
+        : [],
+    );
+  };
+  void connectProjectLanguageService({
+    editor,
+    model,
+    language: "eslint",
+    diagnosticsOnly: true,
+    signal: controller.signal,
+    restart,
+    onError,
+    onProgress: () => {},
+    openLocation: () => {},
+  }).catch((error: unknown) => onError(error instanceof Error ? error.message : String(error)));
 }
 
 let projectConnectionAttempt = 0;
@@ -773,6 +831,7 @@ window.addEventListener("pagehide", () => {
   jsonConnection?.dispose();
   projectConnection?.dispose();
   gitAnnotations?.dispose();
+  eslintConnection?.controller.abort();
   errorLens?.dispose();
   vim?.dispose();
   editor?.dispose();

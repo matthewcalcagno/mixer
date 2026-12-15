@@ -152,32 +152,22 @@ describe("PersistedConfigSchema worktrees config", () => {
 });
 
 describe("PersistedConfigSchema provider credentials", () => {
-  test("accepts separate inline STT and TTS credentials", () => {
+  test("accepts inline Dictation credentials", () => {
     const parsed = PersistedConfigSchema.parse({
       features: {
-        voiceMode: {
+        dictation: {
           stt: {
             provider: "openai",
             apiKey: " stt-secret ",
             baseUrl: " https://stt.example.com/v1 ",
           },
-          tts: {
-            provider: "openai",
-            apiKey: " tts-secret ",
-            baseUrl: " https://tts.example.com/v1 ",
-          },
         },
       },
     });
-    expect(parsed.features?.voiceMode?.stt).toEqual({
+    expect(parsed.features?.dictation?.stt).toEqual({
       provider: "openai",
       apiKey: "stt-secret",
       baseUrl: "https://stt.example.com/v1",
-    });
-    expect(parsed.features?.voiceMode?.tts).toEqual({
-      provider: "openai",
-      apiKey: "tts-secret",
-      baseUrl: "https://tts.example.com/v1",
     });
   });
 });
@@ -650,55 +640,11 @@ describe("PersistedConfigSchema logging config", () => {
   });
 });
 
-describe("PersistedConfigSchema voice mode config", () => {
-  test("accepts a dedicated turn detection provider", () => {
-    const parsed = PersistedConfigSchema.parse({
-      features: {
-        voiceMode: {
-          turnDetection: {
-            provider: "local",
-          },
-        },
-      },
-    });
-
-    expect(parsed.features?.voiceMode?.turnDetection?.provider).toBe("local");
+test("accepts trimmed Dictation language fields", () => {
+  const parsed = PersistedConfigSchema.parse({
+    features: { dictation: { stt: { provider: "openai", language: " fr " } } },
   });
-
-  test("accepts trimmed STT language fields", () => {
-    const parsed = PersistedConfigSchema.parse({
-      features: {
-        dictation: {
-          stt: {
-            provider: "openai",
-            language: " fr ",
-          },
-        },
-        voiceMode: {
-          stt: {
-            provider: "openai",
-            language: " de ",
-          },
-        },
-      },
-    });
-
-    expect(parsed.features?.dictation?.stt).toMatchObject({ language: "fr" });
-    expect(parsed.features?.voiceMode?.stt).toMatchObject({ language: "de" });
-  });
-
-  test("accepts a voice and model from a self-hosted OpenAI-compatible server", () => {
-    const parsed = PersistedConfigSchema.parse({
-      features: {
-        voiceMode: {
-          tts: { provider: "openai", model: "kokoro-v1:Q8_0", voice: "aiden" },
-        },
-      },
-    });
-
-    expect(parsed.features?.voiceMode?.tts?.model).toBe("kokoro-v1:Q8_0");
-    expect(parsed.features?.voiceMode?.tts).toMatchObject({ voice: "aiden" });
-  });
+  expect(parsed.features?.dictation?.stt).toMatchObject({ language: "fr" });
 });
 
 describe("loadPersistedConfig", () => {
@@ -952,49 +898,24 @@ describe("speech provider config normalization", () => {
     },
   );
 
-  test("loads and resolves legacy fields ignored by each site's provider", () => {
-    const home = mkdtempSync(path.join(tmpdir(), "speech-unused-options-"));
+  test("discards retired Voice Mode settings and preserves Dictation on load", () => {
+    const home = createTempHome();
     try {
-      const legacy = {
-        features: {
-          dictation: { stt: { provider: "local", language: "fr", confidenceThreshold: -1 } },
-          voiceMode: {
-            enabled: true,
-            tts: { provider: "local", voice: "alloy", speakerId: 3, speed: 1.2 },
-          },
-        },
-      };
-      writeFileSync(path.join(home, "config.json"), JSON.stringify(legacy));
-      const local = loadPersistedConfig(home);
-      expect(local.features?.dictation?.stt).toEqual({ provider: "local", language: "fr" });
-      expect(local.features?.voiceMode?.tts).toEqual({
-        provider: "local",
-        speakerId: 3,
-        speed: 1.2,
-      });
-      expect(
-        resolveSpeechConfig({ mixerHome: home, env: {}, persisted: local }).speech.local?.models,
-      ).toMatchObject({ voiceTtsSpeakerId: 3, voiceTtsSpeed: 1.2 });
       writeFileSync(
         path.join(home, "config.json"),
         JSON.stringify({
           features: {
-            voiceMode: {
-              enabled: true,
-              tts: { provider: "openai", apiKey: "key", voice: "alloy", speakerId: 3, speed: 1.2 },
-            },
+            dictation: { stt: { provider: "local", language: "fr", confidenceThreshold: -1 } },
+            voiceMode: { enabled: true, tts: { provider: "openai", apiKey: "retired-key" } },
           },
         }),
       );
-      const openai = loadPersistedConfig(home);
-      expect(openai.features?.voiceMode?.tts).toEqual({
-        provider: "openai",
-        apiKey: "key",
-        voice: "alloy",
+      const config = loadPersistedConfig(home);
+      expect(config.features).toEqual({
+        dictation: { stt: { provider: "local", language: "fr" } },
       });
-      expect(
-        resolveSpeechConfig({ mixerHome: home, env: {}, persisted: openai }).openai?.tts,
-      ).toMatchObject({ apiKey: "key", voice: "alloy" });
+      savePersistedConfig(home, config);
+      expect(readFileSync(path.join(home, "config.json"), "utf8")).not.toContain("retired-key");
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
@@ -1028,7 +949,7 @@ describe("speech provider config normalization", () => {
         persisted: config,
         env: { MIXER_VOICE_TTS_PROVIDER: "openai" },
       });
-      expect(resolved.speech.providers.voiceTts.provider).toBe("openai");
+      expect(resolved.speech.providers.voiceTts.enabled).toBe(false);
       expect(resolved.openai).toBeUndefined();
       expect(JSON.stringify(warnings)).not.toContain("discarded-secret");
     } finally {
@@ -1049,39 +970,18 @@ describe("speech provider config normalization", () => {
               stt: { apiKey: "stt-key" },
             },
           },
-          features: {
-            dictation: { stt: { model: "whisper-base", language: "en" } },
-            voiceMode: {
-              enabled: true,
-              stt: { provider: "OPENAI", baseUrl: "https://site/v1" },
-              tts: { provider: "openai" },
-            },
-          },
+          features: { dictation: { stt: { provider: "OPENAI", baseUrl: "https://site/v1" } } },
         }),
       );
       const config = loadPersistedConfig(home);
       expect(config.features?.dictation?.stt).toEqual({
-        provider: "local",
-        model: "whisper-base",
-        language: "en",
-      });
-      expect(config.features?.voiceMode?.stt).toEqual({
         provider: "openai",
         apiKey: "stt-key",
         baseUrl: "https://site/v1",
       });
-      expect(config.features?.voiceMode?.tts).toEqual({
-        provider: "openai",
-        apiKey: "global-key",
-        baseUrl: "https://global/v1",
-      });
       expect(config.providers).not.toHaveProperty("openai");
       const resolved = resolveSpeechConfig({ mixerHome: home, env: {}, persisted: config });
-      expect(resolved.openai?.stt?.apiKey).toBe("stt-key");
-      expect(resolved.speech.providers.voiceStt).toMatchObject({
-        provider: "openai",
-        enabled: true,
-      });
+      expect(resolved.openai?.dictationStt?.apiKey).toBe("stt-key");
       savePersistedConfig(home, config);
       expect(JSON.parse(readFileSync(path.join(home, "config.json"), "utf8"))).toEqual(config);
     } finally {

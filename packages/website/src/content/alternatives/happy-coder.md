@@ -37,7 +37,7 @@ Mixer's app handles commit, push, opening PRs, watching checks and reviews, and 
 
 ## Mobile
 
-The mobile app is the full app, native on iOS and Android, with full feature parity with desktop. Happy Coder also ships native iOS and Android apps.
+Happy Coder also ships native iOS and Android apps.
 
 ## Providers
 
@@ -72,7 +72,7 @@ mixer send <agent-id> "add tests"
 
 ## Voice
 
-Both products support voice interaction. Mixer can run speech-to-text and text-to-speech locally on the device.
+Mixer supports dictation with local speech-to-text.
 
 ## Comparison
 
@@ -99,7 +99,7 @@ Both products support voice interaction. Mixer can run speech-to-text and text-t
 | Per-worktree dev server URLs | Yes (`web--fix-auth--my-app.localhost`)                                                            | -                                               |
 | Plan usage                   | Yes                                                                                                | -                                               |
 | Plugins                      | Yes (new screens, panels, agent hooks, and providers, one plugin runs on desktop, web, and mobile) | No                                              |
-| Voice                        | Yes (local dictation, realtime voice)                                                              | Yes                                             |
+| Voice                        | Local dictation                                                                                    | Yes                                             |
 | Telemetry                    | None                                                                                               | -                                               |
 
 See also: [Mixer vs Conductor](/alternatives/conductor), [Mixer vs Superset](/alternatives/superset), [Mixer vs OpenChamber](/alternatives/openchamber).

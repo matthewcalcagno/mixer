@@ -43,16 +43,7 @@ export interface LocalSpeechSttLanguageConfig {
   voice: string;
 }
 
-const NumberLikeSchema = z.union([z.number(), z.string().trim().min(1)]);
 const LanguageSchema = z.string().trim().min(1).default(DEFAULT_STT_LANGUAGE);
-
-const OptionalFiniteNumberSchema = NumberLikeSchema.pipe(
-  z.coerce.number<string | number>().finite(),
-).optional();
-
-const OptionalIntegerSchema = NumberLikeSchema.pipe(
-  z.coerce.number<string | number>().int(),
-).optional();
 
 const LocalSpeechResolutionSchema = z.object({
   includeProviderConfig: z.boolean(),
@@ -61,9 +52,6 @@ const LocalSpeechResolutionSchema = z.object({
   voiceLocalSttModel: LocalSttModelIdSchema.default(DEFAULT_LOCAL_STT_MODEL),
   voiceLocalTtsModel: LocalTtsModelIdSchema.default(DEFAULT_LOCAL_TTS_MODEL),
   dictationLanguage: LanguageSchema,
-  voiceLanguage: LanguageSchema,
-  voiceLocalTtsSpeakerId: OptionalIntegerSchema,
-  voiceLocalTtsSpeed: OptionalFiniteNumberSchema,
 });
 
 function persistedLocalFeatureModel(
@@ -126,13 +114,6 @@ function buildLocalSpeechLanguageResolutionInput(params: {
       persisted.features?.dictation?.stt?.language,
       DEFAULT_STT_LANGUAGE,
     ]),
-    voiceLanguage: firstNonEmptyString([
-      env.MIXER_VOICE_LANGUAGE,
-      env.MIXER_DICTATION_LANGUAGE,
-      persisted.features?.voiceMode?.stt?.language,
-      persisted.features?.dictation?.stt?.language,
-      DEFAULT_STT_LANGUAGE,
-    ]),
   };
 }
 
@@ -144,8 +125,6 @@ function buildLocalSpeechResolutionInput(params: {
   includeProviderConfig: boolean;
 }): Record<string, unknown> {
   const { mixerHome, env, persisted, providers, includeProviderConfig } = params;
-  const tts = persisted.features?.voiceMode?.tts;
-  const localTts = tts?.provider === "local" ? tts : undefined;
   return {
     includeProviderConfig,
     modelsDir: firstDefinedValue<string>([
@@ -162,33 +141,7 @@ function buildLocalSpeechResolutionInput(params: {
       ),
       DEFAULT_LOCAL_STT_MODEL,
     ]),
-    voiceLocalSttModel: firstDefinedValue<string>([
-      env.MIXER_VOICE_LOCAL_STT_MODEL,
-      persistedLocalFeatureModel(
-        providers.voiceStt.provider,
-        providers.voiceStt.enabled,
-        persisted.features?.voiceMode?.stt,
-      ),
-      DEFAULT_LOCAL_STT_MODEL,
-    ]),
-    voiceLocalTtsModel: firstDefinedValue<string>([
-      env.MIXER_VOICE_LOCAL_TTS_MODEL,
-      persistedLocalFeatureModel(
-        providers.voiceTts.provider,
-        providers.voiceTts.enabled,
-        persisted.features?.voiceMode?.tts,
-      ),
-      DEFAULT_LOCAL_TTS_MODEL,
-    ]),
     ...buildLocalSpeechLanguageResolutionInput({ env, persisted }),
-    voiceLocalTtsSpeakerId: firstDefinedValue<string | number>([
-      env.MIXER_VOICE_LOCAL_TTS_SPEAKER_ID,
-      localTts?.speakerId,
-    ]),
-    voiceLocalTtsSpeed: firstDefinedValue<string | number>([
-      env.MIXER_VOICE_LOCAL_TTS_SPEED,
-      localTts?.speed,
-    ]),
   };
 }
 
@@ -203,13 +156,11 @@ export function resolveLocalSpeechConfig(params: {
     buildLocalSpeechResolutionInput({ ...params, includeProviderConfig }),
   );
 
-  const resolvedVoiceTtsSpeakerId = parsed.voiceLocalTtsSpeakerId ?? 0;
-
   return {
     modelsDir: parsed.modelsDir,
     sttLanguages: {
       dictation: parsed.dictationLanguage,
-      voice: parsed.voiceLanguage,
+      voice: parsed.dictationLanguage,
     },
     local: parsed.includeProviderConfig
       ? {
@@ -218,12 +169,7 @@ export function resolveLocalSpeechConfig(params: {
             dictationStt: parsed.dictationLocalSttModel,
             voiceStt: parsed.voiceLocalSttModel,
             voiceTts: parsed.voiceLocalTtsModel,
-            ...(resolvedVoiceTtsSpeakerId !== undefined
-              ? { voiceTtsSpeakerId: resolvedVoiceTtsSpeakerId }
-              : {}),
-            ...(parsed.voiceLocalTtsSpeed !== undefined
-              ? { voiceTtsSpeed: parsed.voiceLocalTtsSpeed }
-              : {}),
+            voiceTtsSpeakerId: 0,
           },
         }
       : undefined,

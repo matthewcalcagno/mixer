@@ -2260,6 +2260,17 @@ class ClaudeAgentSession implements AgentSession {
   private readonly resolveBinary: () => Promise<string>;
   private query: Query | null = null;
   private readonly runtimeSafety = new ClaudeRuntimeSafety();
+
+  async listRunningCommands() {
+    return this.query ? this.runtimeSafety.listRunningCommands() : [];
+  }
+
+  async stopRunningCommand(commandId: string): Promise<void> {
+    if (!this.query || !this.runtimeSafety.hasRunningCommand(commandId)) {
+      throw new Error("This Claude Code command is no longer running");
+    }
+    await this.query.stopTask(commandId);
+  }
   private processingSdkMessages = 0;
   private readonly harnessEnvironment: Record<string, string>;
   private readonly usageSessionKey = randomUUID();

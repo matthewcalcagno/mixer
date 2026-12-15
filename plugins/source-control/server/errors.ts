@@ -62,7 +62,7 @@ export function describeGitFailure(error: unknown, conflict = false): GitFailure
   if (
     error instanceof GitCommandError &&
     /^(?:commit|merge|rebase|cherry-pick)$/.test(error.args[0]) &&
-    /husky|lint-staged|(?:pre-commit|commit-msg|pre-merge-commit|prepare-commit-msg|pre-rebase) hook|hook (?:failed|declined|exited)/i.test(
+    /husky|lefthook\b[^\r\n]*\bhook:|lint-staged|(?:pre-commit|commit-msg|pre-merge-commit|prepare-commit-msg|pre-rebase) hook|hook (?:failed|declined|exited)/i.test(
       message,
     )
   )

@@ -33,27 +33,13 @@ type RawOnboardOptions = OnboardOptions & {
   allowedHosts?: string;
 };
 
-type OnboardPersistedConfig = PersistedConfig & {
-  features?: PersistedConfig["features"] & {
-    dictation?: PersistedConfig["features"] extends { dictation?: infer T }
-      ? T & { enabled?: boolean }
-      : { enabled?: boolean };
-    voiceMode?: PersistedConfig["features"] extends { voiceMode?: infer T }
-      ? T & { enabled?: boolean }
-      : { enabled?: boolean };
-  };
-};
-
 class OnboardCancelledError extends Error {}
 const plainNoteFormat = (line: string): string => line;
 function renderNote(message: string, title: string): void {
   note(message, title, { format: plainNoteFormat });
 }
 
-function applyVoiceSelection(
-  config: OnboardPersistedConfig,
-  enabled: boolean,
-): OnboardPersistedConfig {
+function applyVoiceSelection(config: PersistedConfig, enabled: boolean): PersistedConfig {
   return {
     ...config,
     features: {
@@ -62,20 +48,11 @@ function applyVoiceSelection(
         ...config.features?.dictation,
         enabled,
       },
-      voiceMode: {
-        ...config.features?.voiceMode,
-        enabled,
-      },
     },
   };
 }
 
-function resolvePersistedVoiceSelection(config: OnboardPersistedConfig): boolean | null {
-  const voiceModeEnabled = config.features?.voiceMode?.enabled;
-  if (typeof voiceModeEnabled === "boolean") {
-    return voiceModeEnabled;
-  }
-
+function resolvePersistedVoiceSelection(config: PersistedConfig): boolean | null {
   const dictationEnabled = config.features?.dictation?.enabled;
   if (typeof dictationEnabled === "boolean") {
     return dictationEnabled;
@@ -93,12 +70,12 @@ async function resolveVoiceSelection(mode: OnboardOptions["voice"]): Promise<boo
   }
 
   if (!process.stdin.isTTY || !process.stdout.isTTY) {
-    log.message("Non-interactive terminal detected; voice setup defaults to disabled.");
+    log.message("Non-interactive terminal detected; dictation setup defaults to disabled.");
     return false;
   }
 
   const answer = await confirm({
-    message: "Enable voice features? (downloads local STT/TTS models in background)",
+    message: "Enable Dictation? (downloads the local speech-to-text model in the background)",
     active: "Yes",
     inactive: "No",
     initialValue: false,
@@ -162,7 +139,7 @@ export function onboardCommand(): Command {
     )
     .addOption(new Option("--allowed-hosts <hosts>").hideHelp())
     .option("--timeout <seconds>", "Max time to wait for daemon readiness (default: 600)")
-    .option("--voice <mode>", "Voice setup mode: ask, enable, disable", "ask")
+    .option("--voice <mode>", "Dictation setup mode: ask, enable, disable", "ask")
     .action(
       withGlobalOptions(async (options: RawOnboardOptions, command: Command) => {
         await runOnboard({
@@ -178,7 +155,7 @@ async function resolveAndPersistVoice(
   mixerHome: string,
   options: OnboardOptions,
 ): Promise<boolean> {
-  let persisted = loadPersistedConfig(mixerHome) as OnboardPersistedConfig;
+  let persisted = loadPersistedConfig(mixerHome);
   const persistedVoiceSelection = resolvePersistedVoiceSelection(persisted);
   const shouldPrompt = options.voice === "ask" || options.voice === undefined;
   let voiceEnabled: boolean;
@@ -196,7 +173,9 @@ async function resolveAndPersistVoice(
   }
 
   if (shouldPrompt && persistedVoiceSelection !== null) {
-    log.message(`Using saved voice setup from config (${voiceEnabled ? "enabled" : "disabled"}).`);
+    log.message(
+      `Using saved dictation setup from config (${voiceEnabled ? "enabled" : "disabled"}).`,
+    );
   }
 
   persisted = applyVoiceSelection(persisted, voiceEnabled);
@@ -254,8 +233,8 @@ export async function runOnboard(options: OnboardOptions): Promise<void> {
   const voiceEnabled = await resolveAndPersistVoice(mixerHome, options);
   log.message(
     voiceEnabled
-      ? "Voice features enabled. Local speech models will be downloaded automatically if missing."
-      : "Voice features disabled. Local speech models will not be downloaded.",
+      ? "Dictation enabled. The local speech-to-text model will be downloaded if missing."
+      : "Dictation disabled.",
   );
 
   if (alreadyRunning) {

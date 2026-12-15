@@ -35,6 +35,7 @@ export const editorConfigurationSchema = z.object({
   vimEnabled: z.boolean(),
   preferences: editorPreferencesSchema,
   projectLanguageServices: z.boolean(),
+  eslintEnabled: z.boolean().optional(),
   historyOwner: z.enum(["document", "editor"]).optional(),
   readOnly: z.boolean().optional(),
   languageProviders: z.array(LanguageProviderSchema).optional(),

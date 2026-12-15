@@ -1282,6 +1282,19 @@ export class AgentManager {
     return agent ? { ...agent } : null;
   }
 
+  async listRunningCommands(agentId: string) {
+    const agent = this.getAgent(agentId);
+    if (!agent || agent.internal) return [];
+    return (await agent.session?.listRunningCommands?.()) ?? [];
+  }
+
+  async stopRunningCommand(agentId: string, commandId: string): Promise<void> {
+    const { session } = this.requirePublicAgent(agentId);
+    if (!session?.stopRunningCommand)
+      throw new Error("This provider cannot stop individual commands");
+    await session.stopRunningCommand(commandId);
+  }
+
   async waitForAgentClose(agentId: string): Promise<void> {
     // Loading during reload must wait for the replacement, not resume another writer.
     await this.lifecycleMutationTails.get(agentId);

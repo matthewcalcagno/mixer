@@ -358,7 +358,7 @@ export const SHERPA_ONNX_MODEL_CATALOG = {
   "kokoro-en-v0_19": {
     kind: "tts",
     label: "Kokoro (English)",
-    description: "Natural-sounding English voice for voice mode replies.",
+    description: "English text-to-speech model.",
     languages: ["en"],
     downloadSizeBytes: 319_625_534,
     ...releaseArchive("tts-models", "kokoro-en-v0_19"),

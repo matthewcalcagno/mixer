@@ -1364,7 +1364,7 @@ describe("DaemonConfigStore speech settings", () => {
       features: { dictation: { stt: { language: "fr" } } },
     });
     expect(store.get().features?.dictation.stt).toEqual({ provider: "local", language: "fr" });
-    await store.patch({ features: { voiceMode: { enabled: true } } });
+    await store.patch({ features: { dictation: { enabled: false } } });
     expect(loadPersistedConfig(mixerHome).features?.dictation?.stt).toEqual({
       provider: "local",
       language: "fr",
@@ -1377,18 +1377,17 @@ describe("DaemonConfigStore speech settings", () => {
     expect(loadPersistedConfig(mixerHome).features?.dictation?.stt).toEqual({ provider: "local" });
   });
 
-  test("reports language env overrides for both local STT sites", async () => {
+  test("reports the Dictation language env override", async () => {
     const { store } = createSpeechStore(
       {},
       { MIXER_DICTATION_LANGUAGE: "fr", MIXER_VOICE_LANGUAGE: "de" },
     );
     expect(store.get().envOverrides).toMatchObject({
       "features.dictation.stt.language": "MIXER_DICTATION_LANGUAGE",
-      "features.voiceMode.stt.language": "MIXER_VOICE_LANGUAGE",
     });
   });
 
-  test("keeps voice mode off until it is turned on", async () => {
+  test("ignores a legacy request to enable Voice Mode", async () => {
     const { mixerHome, store } = createSpeechStore();
 
     expect(store.get().features?.dictation.enabled).toBe(true);
@@ -1396,8 +1395,8 @@ describe("DaemonConfigStore speech settings", () => {
 
     const result = await store.patch({ features: { voiceMode: { enabled: true } } });
 
-    expect(result.features?.voiceMode.enabled).toBe(true);
-    expect(loadPersistedConfig(mixerHome).features?.voiceMode?.enabled).toBe(true);
+    expect(result.features?.voiceMode.enabled).toBe(false);
+    expect(loadPersistedConfig(mixerHome).features).not.toHaveProperty("voiceMode");
   });
 
   test("stores the OpenAI key without ever returning it", async () => {
@@ -1446,9 +1445,9 @@ describe("DaemonConfigStore speech settings", () => {
     const { mixerHome, store, applied } = createSpeechStore();
 
     await expect(
-      store.patch({ features: { voiceMode: { tts: { provider: "local", model: "nope" } } } }),
-    ).rejects.toThrow("Unknown local voice model: nope");
-    expect(loadPersistedConfig(mixerHome).features?.voiceMode).toBeUndefined();
+      store.patch({ features: { dictation: { stt: { provider: "local", model: "nope" } } } }),
+    ).rejects.toThrow("Unknown local speech-to-text model: nope");
+    expect(loadPersistedConfig(mixerHome).features?.dictation).toBeUndefined();
     expect(applied).toEqual([]);
   });
 
@@ -1456,56 +1455,56 @@ describe("DaemonConfigStore speech settings", () => {
     const { mixerHome, store, applied, persisted } = createSpeechStore();
     writeFileSync(
       path.join(mixerHome, "config.json"),
-      `${JSON.stringify({ ...persisted, features: { voiceMode: { enabled: false } } }, null, 2)}\n`,
+      `${JSON.stringify({ ...persisted, features: { dictation: { enabled: false } } }, null, 2)}\n`,
     );
 
     const result = await store.reload();
 
-    expect(result.appliedPaths).toContain("features.voiceMode");
+    expect(result.appliedPaths).toContain("features.dictation");
     expect(result.restartRequiredPaths).toEqual([]);
-    expect(store.get().features?.voiceMode.enabled).toBe(false);
+    expect(store.get().features?.dictation.enabled).toBe(false);
     expect(applied).toHaveLength(1);
   });
   test("merges same-provider fields and replaces the whole variant when provider changes", async () => {
     const { mixerHome, store } = createSpeechStore();
     await store.patch({
       features: {
-        voiceMode: {
+        dictation: {
           stt: { provider: "openai", apiKey: "secret", baseUrl: "https://site/v1", model: "first" },
         },
       },
     });
-    await store.patch({ features: { voiceMode: { stt: { model: "second", baseUrl: null } } } });
-    expect(loadPersistedConfig(mixerHome).features?.voiceMode?.stt).toEqual({
+    await store.patch({ features: { dictation: { stt: { model: "second", baseUrl: null } } } });
+    expect(loadPersistedConfig(mixerHome).features?.dictation?.stt).toEqual({
       provider: "openai",
       apiKey: "secret",
       model: "second",
     });
-    await store.patch({ features: { voiceMode: { stt: { provider: "openai", model: "third" } } } });
-    expect(store.get().features?.voiceMode.stt).toEqual({
+    await store.patch({ features: { dictation: { stt: { provider: "openai", model: "third" } } } });
+    expect(store.get().features?.dictation.stt).toEqual({
       provider: "openai",
       model: "third",
       hasApiKey: true,
     });
-    await store.patch({ features: { voiceMode: { stt: { apiKey: "new-secret" } } } });
-    await store.patch({ features: { voiceMode: { stt: { provider: "local" } } } });
-    await store.patch({ features: { voiceMode: { stt: { provider: "openai" } } } });
-    expect(store.get().features?.voiceMode.stt).toEqual({ provider: "openai", hasApiKey: false });
+    await store.patch({ features: { dictation: { stt: { apiKey: "new-secret" } } } });
+    await store.patch({ features: { dictation: { stt: { provider: "local" } } } });
+    await store.patch({ features: { dictation: { stt: { provider: "openai" } } } });
+    expect(store.get().features?.dictation.stt).toEqual({ provider: "openai", hasApiKey: false });
   });
 
   test("keeps a saved OpenAI key when a full variant patch omits the write-only key", async () => {
     const { mixerHome, store } = createSpeechStore({
-      features: { voiceMode: { stt: { provider: "openai", apiKey: "saved-secret" } } },
+      features: { dictation: { stt: { provider: "openai", apiKey: "saved-secret" } } },
     });
     const result = await store.patch({
-      features: { voiceMode: { stt: { provider: "openai", model: "whisper-1" } } },
+      features: { dictation: { stt: { provider: "openai", model: "whisper-1" } } },
     });
-    expect(result.features?.voiceMode.stt).toEqual({
+    expect(result.features?.dictation.stt).toEqual({
       provider: "openai",
       model: "whisper-1",
       hasApiKey: true,
     });
-    expect(loadPersistedConfig(mixerHome).features?.voiceMode?.stt).toEqual({
+    expect(loadPersistedConfig(mixerHome).features?.dictation?.stt).toEqual({
       provider: "openai",
       apiKey: "saved-secret",
       model: "whisper-1",
@@ -1516,9 +1515,9 @@ describe("DaemonConfigStore speech settings", () => {
   test("loads a legacy host, redacts its key and writes the normalized config after any save", async () => {
     const { mixerHome, store } = createSpeechStore({
       providers: { openai: { apiKey: "legacy-secret", stt: { baseUrl: "https://old/v1" } } },
-      features: { voiceMode: { enabled: true, stt: { provider: "openai" } } },
+      features: { dictation: { enabled: true, stt: { provider: "openai" } } },
     });
-    expect(store.get().features?.voiceMode.stt).toEqual({
+    expect(store.get().features?.dictation.stt).toEqual({
       provider: "openai",
       baseUrl: "https://old/v1",
       hasApiKey: true,
@@ -1527,23 +1526,23 @@ describe("DaemonConfigStore speech settings", () => {
     await store.patch({ autoArchiveAfterMerge: true });
     const disk = JSON.parse(readFileSync(path.join(mixerHome, "config.json"), "utf8"));
     expect(disk.providers).not.toHaveProperty("openai");
-    expect(disk.features.voiceMode.stt.apiKey).toBe("legacy-secret");
+    expect(disk.features.dictation.stt.apiKey).toBe("legacy-secret");
   });
 
   test("reports env overrides and removes fallback provenance after saving a key", async () => {
     const { store } = createSpeechStore(
-      { features: { voiceMode: { stt: { provider: "openai", model: "configured" } } } },
+      { features: { dictation: { stt: { provider: "openai", model: "configured" } } } },
       {
-        MIXER_VOICE_STT_PROVIDER: "local",
+        MIXER_DICTATION_STT_PROVIDER: "local",
         OPENAI_API_KEY: "env-secret",
       },
     );
-    expect(store.get().features?.voiceMode.stt.provider).toBe("local");
+    expect(store.get().features?.dictation.stt.provider).toBe("local");
     expect(store.get().envOverrides).toEqual({
-      "features.voiceMode.stt.provider": "MIXER_VOICE_STT_PROVIDER",
+      "features.dictation.stt.provider": "MIXER_DICTATION_STT_PROVIDER",
     });
     const other = createSpeechStore(
-      { features: { voiceMode: { stt: { provider: "openai" } } } },
+      { features: { dictation: { stt: { provider: "openai" } } } },
       {
         OPENAI_API_KEY: "env-secret",
         OPENAI_STT_BASE_URL: "https://env/v1",
@@ -1551,15 +1550,15 @@ describe("DaemonConfigStore speech settings", () => {
       },
     ).store;
     expect(other.get().envOverrides).toEqual({
-      "features.voiceMode.stt.apiKey": "OPENAI_API_KEY",
-      "features.voiceMode.stt.baseUrl": "OPENAI_STT_BASE_URL",
-      "features.voiceMode.stt.model": "STT_MODEL",
+      "features.dictation.stt.apiKey": "OPENAI_API_KEY",
+      "features.dictation.stt.baseUrl": "OPENAI_STT_BASE_URL",
+      "features.dictation.stt.model": "STT_MODEL",
     });
-    expect(other.get().features?.voiceMode.stt.hasApiKey).toBe(false);
+    expect(other.get().features?.dictation.stt.hasApiKey).toBe(false);
     await other.patch({
-      features: { voiceMode: { stt: { apiKey: "saved-secret", baseUrl: "https://saved/v1" } } },
+      features: { dictation: { stt: { apiKey: "saved-secret", baseUrl: "https://saved/v1" } } },
     });
-    expect(other.get().envOverrides).toEqual({ "features.voiceMode.stt.model": "STT_MODEL" });
+    expect(other.get().envOverrides).toEqual({ "features.dictation.stt.model": "STT_MODEL" });
     expect(JSON.stringify(other.get())).not.toContain("secret");
   });
 });

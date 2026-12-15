@@ -84,12 +84,6 @@ const DaemonAuthSchema = z
   })
   .strict();
 
-const SpeechProviderIdSchema = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .pipe(z.enum(["openai", "local"]));
-
 const SpeechModelSchema = z.string().min(1).optional();
 const OpenAiConnectionFields = {
   apiKey: z.string().trim().min(1).optional(),
@@ -115,50 +109,10 @@ export const SpeechSttConfigSchema = z.discriminatedUnion("provider", [
     .strict(),
 ]);
 
-export const SpeechTtsConfigSchema = z.discriminatedUnion("provider", [
-  z
-    .object({
-      provider: z.literal("local"),
-      model: SpeechModelSchema,
-      speakerId: z.number().int().optional(),
-      speed: z.number().optional(),
-    })
-    .strict(),
-  z
-    .object({
-      provider: z.literal("openai"),
-      ...OpenAiConnectionFields,
-      model: SpeechModelSchema,
-      voice: z.string().trim().min(1).optional(),
-    })
-    .strict(),
-]);
-
 const FeatureDictationSchema = z
   .object({
     enabled: z.boolean().optional(),
     stt: SpeechSttConfigSchema.optional(),
-  })
-  .strict();
-
-const FeatureVoiceModeSchema = z
-  .object({
-    enabled: z.boolean().optional(),
-    llm: z
-      .object({
-        provider: z.string().optional(),
-        model: z.string().min(1).optional(),
-      })
-      .strict()
-      .optional(),
-    stt: SpeechSttConfigSchema.optional(),
-    turnDetection: z
-      .object({
-        provider: SpeechProviderIdSchema.optional(),
-      })
-      .strict()
-      .optional(),
-    tts: SpeechTtsConfigSchema.optional(),
   })
   .strict();
 
@@ -357,7 +311,6 @@ export const PersistedConfigSchema = z
     features: z
       .object({
         dictation: FeatureDictationSchema.optional(),
-        voiceMode: FeatureVoiceModeSchema.optional(),
         webUi: FeatureWebUiSchema.optional(),
       })
       .strict()
@@ -424,14 +377,10 @@ function normalizeSpeechProviderConfig(parsed: unknown, logger?: LoggerLike): un
   const legacy = configRecord(providers?.openai);
   const features = configRecord(root.features);
   const foldedKeys = new Set<string>();
-  for (const [feature, kind] of [
-    ["dictation", "stt"],
-    ["voiceMode", "stt"],
-    ["voiceMode", "tts"],
-  ] as const) {
-    const site = configRecord(configRecord(features?.[feature])?.[kind]);
-    if (site) normalizeSpeechSite(site, kind, legacy, foldedKeys);
-  }
+  // COMPAT(removed-voice-mode): old files can contain settings for the retired feature.
+  if (features) delete features.voiceMode;
+  const site = configRecord(configRecord(features?.dictation)?.stt);
+  if (site) normalizeDictationSite(site, legacy, foldedKeys);
   if (legacy) warnDiscardedSpeechKeys(legacy, foldedKeys, logger);
   if (providers) {
     delete providers.openai;
@@ -441,9 +390,8 @@ function normalizeSpeechProviderConfig(parsed: unknown, logger?: LoggerLike): un
   return root;
 }
 
-function normalizeSpeechSite(
+function normalizeDictationSite(
   site: Record<string, unknown>,
-  kind: "stt" | "tts",
   legacy: Record<string, unknown> | undefined,
   foldedKeys: Set<string>,
 ) {
@@ -451,23 +399,16 @@ function normalizeSpeechSite(
     typeof site.provider === "string"
       ? site.provider.trim().toLowerCase()
       : (site.provider ?? "local");
-  if (kind === "stt" && site.provider === "local") {
+  if (site.provider === "local") {
     delete site.confidenceThreshold;
   }
-  if (kind === "tts") {
-    if (site.provider === "local") delete site.voice;
-    if (site.provider === "openai") {
-      delete site.speakerId;
-      delete site.speed;
-    }
-  }
   if (site.provider !== "openai" || !legacy) return;
-  const endpoint = configRecord(legacy[kind]);
+  const endpoint = configRecord(legacy.stt);
   for (const field of ["apiKey", "baseUrl"] as const) {
     if (site[field] !== undefined) continue;
     if (endpoint?.[field] !== undefined) {
       site[field] = endpoint[field];
-      foldedKeys.add(`providers.openai.${kind}.${field}`);
+      foldedKeys.add(`providers.openai.stt.${field}`);
     } else if (legacy[field] !== undefined) {
       site[field] = legacy[field];
       foldedKeys.add(`providers.openai.${field}`);
@@ -484,7 +425,7 @@ function warnDiscardedSpeechKeys(
     ["providers.openai.apiKey", legacy.apiKey],
     ...["stt", "tts"].map((kind) => [
       `providers.openai.${kind}.apiKey`,
-      configRecord(legacy[kind])?.apiKey,
+      configRecord(legacy.stt)?.apiKey,
     ]),
   ] as const;
   for (const [keyPath, key] of keys) {

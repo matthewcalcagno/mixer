@@ -74,7 +74,7 @@ Mixer 还为每个 worktree 提供独立的开发服务器 URL。两个 Agent �
 
 ## 语音 {#voice}
 
-Mixer 支持本地的语音转文字和文字转语音。Conductor 目前没有公开文档化的语音界面。
+Mixer 支持本地语音转文字，可以用来听写。Conductor 目前没有公开文档化的语音界面。
 
 ## 对比 {#comparison}
 
@@ -101,7 +101,7 @@ Mixer 支持本地的语音转文字和文字转语音。Conductor 目前没有�
 | 每个 worktree 的开发服务器 URL | 是（`web--fix-auth--my-app.localhost`）                                            | -                                    |
 | 套餐用量                       | 是                                                                                 | -                                    |
 | 插件                           | 是（新界面、面板、Agent hook 和 Provider，同一个插件可在桌面端、Web 和移动端运行） | 否                                   |
-| 语音                           | 是（本地语音输入、实时语音）                                                       | -                                    |
+| 语音                           | 本地听写                                                                           | -                                    |
 | 遥测                           | 无                                                                                 | -                                    |
 
 另请参阅：[Mixer 与 Superset 对比](/alternatives/superset)、[Mixer 与 OpenChamber 对比](/alternatives/openchamber)、[Mixer 与 Happy Coder 对比](/alternatives/happy-coder)。

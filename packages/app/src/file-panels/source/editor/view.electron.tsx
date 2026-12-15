@@ -66,6 +66,8 @@ export function FileEditorView(props: FileEditorViewProps) {
   const { settings } = useAppSettings();
   const preferences = useRef(settings.editor);
   preferences.current = settings.editor;
+  const eslintEnabled = useRef(settings.eslintEnabled);
+  eslintEnabled.current = settings.eslintEnabled;
   const { review, dialog } = useWorkspaceEditReview(props.document.store, props.theme);
   const reviewRef = useRef(review);
   reviewRef.current = review;
@@ -197,6 +199,7 @@ export function FileEditorView(props: FileEditorViewProps) {
       theme: values.theme,
       vimEnabled: values.vimEnabled,
       preferences: preferences.current,
+      eslintEnabled: eslintEnabled.current,
       projectLanguageServices:
         context.current.client?.getLastServerInfoMessage()?.features?.languageServers === true,
       languageProviders: languageProviders.current,
@@ -335,6 +338,11 @@ export function FileEditorView(props: FileEditorViewProps) {
       >,
     ) {
       const port = event.ports[0];
+      const isESLint = message.language === "eslint";
+      if (isESLint && !eslintEnabled.current) {
+        port?.close();
+        return;
+      }
       const connection = context.current.client;
       if (!port || !connection) {
         setLanguageError("The workspace host is unavailable for language services.");
@@ -354,8 +362,18 @@ export function FileEditorView(props: FileEditorViewProps) {
           documents: current.current.document.store,
           documentPath: current.current.document.path,
           onReview: (input) => reviewRef.current(input),
-          onError: setLanguageError,
-          onReady: () => setLanguageError(null),
+          onError: (description) => {
+            if (isESLint)
+              port.postMessage({
+                jsonrpc: "2.0",
+                method: "window/logMessage",
+                params: { type: 1, message: description },
+              });
+            else setLanguageError(description);
+          },
+          onReady: () => {
+            if (!isESLint) setLanguageError(null);
+          },
         }),
       );
     }
@@ -631,6 +649,7 @@ export function FileEditorView(props: FileEditorViewProps) {
     props.model,
     configuration,
     settings.editor,
+    settings.eslintEnabled,
     mode,
   ]);
   useEffect(() => {
