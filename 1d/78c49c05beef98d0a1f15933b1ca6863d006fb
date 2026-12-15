@@ -1,0 +1,45 @@
+packages/app/src/components/desktop/window-titlebar.tsx
+  s_518a3d94a31da0::t_bab682221cbb93 2,8-9,45-51,71,73
+packages/app/src/file-panels/source/editor/monaco/runtime.ts
+  s_518a3d94a31da0::t_3e56c10350d1fe 72,282,285,407,556-610,834
+packages/app/src/i18n/resources/ar.ts
+  s_518a3d94a31da0::t_9c4a7fe1e08152 2220,2229-2232
+packages/app/src/i18n/resources/es.ts
+  s_518a3d94a31da0::t_489efb6ae32bed 2234,2243-2246
+packages/app/src/i18n/resources/fr.ts
+  s_518a3d94a31da0::t_db88dc131dfcfa 2234,2243-2246
+packages/app/src/i18n/resources/ja.ts
+  s_518a3d94a31da0::t_0d40a83749127c 2208,2217-2220
+packages/app/src/i18n/resources/ko.ts
+  s_518a3d94a31da0::t_c87abe68df95bb 2196,2205-2208
+packages/app/src/i18n/resources/pt-BR.ts
+  s_518a3d94a31da0::t_a91ed5c4d20e5b 2219,2228-2231
+packages/app/src/i18n/resources/ru.ts
+  s_518a3d94a31da0::t_9d31354371cbc8 2218,2227-2230
+packages/app/src/i18n/resources/zh-CN.ts
+  s_518a3d94a31da0::t_31638f46ec8e1a 2161,2170-2173
+packages/server/src/server/language-services/eslint-server.cts
+  s_518a3d94a31da0::t_a980fad0768bc0 1-88
+packages/server/src/server/language-services/session.test.ts
+  s_518a3d94a31da0::t_bad87d0c16763c 22-98
+plugins/source-control/client/git-error.tsx
+  s_518a3d94a31da0::t_11da0aed8d5d16 85-88,92,108,122,124-125,136-140,143-145,222-226,228
+plugins/source-control/client/source-control.tsx
+  s_518a3d94a31da0::t_5a0728c8a7a1df 374-376,680
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1d78c49c05beef98d0a1f15933b1ca6863d006fb",
+  "prompts": {},
+  "sessions": {
+    "s_518a3d94a31da0": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d86b2c828ffentja6W5yOnwXYG",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Matthew Calcagno <matthewcal@ext.inditex.com>"
+    }
+  }
+}
