@@ -1,0 +1,169 @@
+packages/app/e2e/browser/composer-dictation.spec.ts
+  s_ec7ace04eea29b::t_745798255ea020 15,56,79,131-132,143,149-152
+packages/app/e2e/browser/voice-settings.spec.ts
+  s_ec7ace04eea29b::t_85fa12d60d50e2 29,32-33,46,51,64,69,76,88,91
+packages/app/src/composer/index.tsx
+  s_ec7ace04eea29b::t_f676c509b1afb2 11,188,233,441,2143
+packages/app/src/composer/input-mode.ts
+  s_ec7ace04eea29b::t_69f3a9c6268894 16,28,36
+packages/app/src/composer/input/input.tsx
+  s_ec7ace04eea29b::t_acc1fb5ca66360 30,157,444,450,469,646,676,858,952,997,1015,1065,1246,1249,1251,1356,1381,1682,1751,1813,1817,1823,1840,1916
+packages/app/src/composer/input/state.test.ts
+  s_ec7ace04eea29b::t_58dbbfbfd6ec08 1
+packages/app/src/contexts/session-context.tsx
+  s_ec7ace04eea29b::t_f75ed594d3ab96 29,418,519,559
+packages/app/src/contexts/voice-context.tsx
+  s_ec7ace04eea29b::t_3882ae0c13d321 1-2,10-13,16-17,20,23
+packages/app/src/i18n/resources.test.ts
+  s_ec7ace04eea29b::t_7e5d4566fa8d29 335
+packages/app/src/keyboard/keyboard-shortcuts.ts
+  s_ec7ace04eea29b::t_c033afb50591ca 197
+packages/app/src/screens/settings/voice/speech-provider-form.test.ts
+  s_ec7ace04eea29b::t_05b9b12c32d7be 7,31,36,50,58,62,65,77,117-119,123,135,141,151,154,166,171
+packages/app/src/screens/settings/voice/speech-provider-form.ts
+  s_ec7ace04eea29b::t_09229164386fbf 20,80,117,125,191
+packages/app/src/screens/settings/voice/speech-provider-sheet.tsx
+  s_ec7ace04eea29b::t_fae68eb67298c3 144-146,210-211,263,279,282
+packages/app/src/screens/settings/voice/voice-page.tsx
+  s_ec7ace04eea29b::t_68118a56f4aa1d 1,23,106,113,132
+packages/app/src/screens/settings/voice/voice-settings.test.ts
+  s_ec7ace04eea29b::t_ceeeb56111451f 5,44,68,73-74,76,82
+packages/app/src/screens/settings/voice/voice-settings.ts
+  s_ec7ace04eea29b::t_ccbb5ee76df342 14,33,35,51,55,62-63,70,75,77,102,108
+packages/cli/src/commands/onboard.ts
+  s_ec7ace04eea29b::t_bfbd2abdf45c97 42,55,73,78,142,158,176-178,236-237
+packages/server/src/server/agent/tools/mixer-tools.ts
+  s_ec7ace04eea29b::t_6905eca5deb5c0 45
+packages/server/src/server/bootstrap.ts
+  s_c8382aa71b749a::t_e47d8332a68fd0 1295
+packages/server/src/server/config.test.ts
+  s_ec7ace04eea29b::t_7ad441904d453d 132,146
+packages/server/src/server/daemon-client.e2e.test.ts
+  s_ec7ace04eea29b::t_7a555999b7a986 1292
+packages/server/src/server/daemon-config-store.test.ts
+  s_ec7ace04eea29b::t_9c5cc14f119ef3 1367,1380,1390,1398-1399,1448-1450,1458,1463,1465,1472,1477-1478,1483-1484,1489-1492,1497,1500,1502,1507,1518,1520,1529,1534,1536,1540,1542,1545,1553-1555,1557,1559,1561
+packages/server/src/server/daemon-config-store.ts
+  s_ec7ace04eea29b::t_232ffacd14a8c0 40
+packages/server/src/server/persisted-config-edit.test.ts
+  s_ec7ace04eea29b::t_a31092b41d89f5 50-51,53-54,56
+packages/server/src/server/persisted-config.test.ts
+  s_ec7ace04eea29b::t_8b15937720ff06 155,158,167,643-645,647,901-902,908-909,913-915,917-918,952,973,984
+packages/server/src/server/persisted-config.ts
+  s_ec7ace04eea29b::t_0e5cf5826d68bf 380-383,393,402,406,411,428
+packages/server/src/server/session.test.ts
+  s_ec7ace04eea29b::t_1c157b73b94088 147-170
+packages/server/src/server/session.ts
+  s_ec7ace04eea29b::t_a4875fff39d547 55,164,558,799,1237,1241,1644,2330,2572-2574,2579-2580,2582-2594,2599
+packages/server/src/server/session/dictation/index.test.ts
+  s_ec7ace04eea29b::t_8307895978fcfa 5,23,27
+packages/server/src/server/session/dictation/index.ts
+  s_4725b4eda6cca4::t_3a4b558d6ac993 3-4,6-14,25-26,32-34,37,46,48,53,65-66,70,73,76,80,82-83,92-93,97,101-104,106-127,129,136,138,143
+packages/server/src/server/speech/providers/local/config.ts
+  s_ec7ace04eea29b::t_4609b21ecede4e 163,172
+packages/server/src/server/speech/providers/local/sherpa/model-catalog.ts
+  s_c8382aa71b749a::t_fe7162839c2e77 361
+packages/server/src/server/speech/providers/local/sherpa/speech-download.e2e.test.ts
+  s_ec7ace04eea29b::t_e5431f864ae8f5 2
+packages/server/src/server/speech/providers/openai/config.test.ts
+  s_ec7ace04eea29b::t_ba50b3c3b33a80 38,69
+packages/server/src/server/speech/providers/openai/config.ts
+  s_ec7ace04eea29b::t_bb7bb644e4509c 56
+packages/server/src/server/speech/speech-config-resolver.test.ts
+  s_ec7ace04eea29b::t_cd585cc134b58e 9,60,62,66-67,92,101-103,107-108,112-113,118-119,122,124-125,129
+packages/server/src/server/speech/speech-config-resolver.ts
+  s_ec7ace04eea29b::t_64a0bfa293138f 7,37-40,43-47,49,52-54,56-58
+packages/server/src/server/speech/speech-runtime.ts
+  s_ec7ace04eea29b::t_6d1c9a86b81ab3 15,56-58,68-71,86,122,127,140,150,159,169,182,368-369
+packages/server/src/server/speech/speech-settings.ts
+  s_ec7ace04eea29b::t_0eb72e828adece 10,59-60,68,72,95-96,112,117,119-120,134
+packages/server/src/server/websocket-server.relay-reconnect.test.ts
+  s_ec7ace04eea29b::t_dafc1c268fce3a 1031,1049,1069,1071
+packages/server/src/server/websocket-server.ts
+  s_ec7ace04eea29b::t_d13633dfe1e3a3 387,1541,2055
+packages/website/src/content/alternatives/claude-desktop.md
+  s_ec7ace04eea29b::t_f2c1d7ceb093e9 90,119
+packages/website/src/content/alternatives/claude-desktop.zh-CN.md
+  s_ec7ace04eea29b::t_d5a490f451eb73 90,119
+packages/website/src/content/alternatives/codex-app.md
+  s_ec7ace04eea29b::t_c6711b6270165d 86,113
+packages/website/src/content/alternatives/codex-app.zh-CN.md
+  s_ec7ace04eea29b::t_bdc7ecba95c6f4 86,113
+packages/website/src/content/alternatives/conductor.md
+  s_ec7ace04eea29b::t_6d7a3b28c06393 71,75,102
+packages/website/src/content/alternatives/conductor.zh-CN.md
+  s_ec7ace04eea29b::t_cdf4603a5aa713 77,104
+packages/website/src/content/alternatives/happy-coder.md
+  s_ec7ace04eea29b::t_a2efb524274202 40,75,102
+packages/website/src/content/alternatives/happy-coder.zh-CN.md
+  s_ec7ace04eea29b::t_23d94625b2b731 77,104
+packages/website/src/content/alternatives/openchamber.md
+  s_ec7ace04eea29b::t_9792f41e22eacd 54,81
+packages/website/src/content/alternatives/openchamber.zh-CN.md
+  s_ec7ace04eea29b::t_9e65700f9e18f1 54,81
+packages/website/src/content/alternatives/opencode-desktop.md
+  s_ec7ace04eea29b::t_773b9a4873a0d0 92,119
+packages/website/src/content/alternatives/opencode-desktop.zh-CN.md
+  s_ec7ace04eea29b::t_36a2cccc1e4463 92,119
+packages/website/src/content/alternatives/orca.md
+  s_ec7ace04eea29b::t_0fec4cccd29047 34,114
+packages/website/src/content/alternatives/orca.zh-CN.md
+  s_ec7ace04eea29b::t_bb9a97e54e44f3 34,114
+packages/website/src/content/alternatives/superset.md
+  s_ec7ace04eea29b::t_60562e7e87a07a 91
+packages/website/src/content/alternatives/superset.zh-CN.md
+  s_ec7ace04eea29b::t_40e98be2dc3d03 91
+plugins/source-control/client/generated/editor-html.ts
+  s_b4d62ac0bb387f::t_553940e7e34e62 2
+public-docs/configuration.md
+  s_ec7ace04eea29b::t_eebf254e145ff6 119
+public-docs/configuration.zh-CN.md
+  s_ec7ace04eea29b::t_b5e258d5d45bfe 111
+public-docs/voice.md
+  s_ec7ace04eea29b::t_96b276d803be7a 3,11,13,15,17,19,21,23,30,36,38,40-47
+public-docs/voice.zh-CN.md
+  s_ec7ace04eea29b::t_cfaa634b248f2b 3,9,11,13,15,17,19,21,28,34,36,38-45
+public-docs/why.md
+  s_ec7ace04eea29b::t_4d0d5d7d5a9788 29
+public-docs/why.zh-CN.md
+  s_ec7ace04eea29b::t_00fd7cd4e3f845 27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "dfe63d7773c61063bdee7cf9bef34e06c6fe8121",
+  "prompts": {},
+  "sessions": {
+    "s_4725b4eda6cca4": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d874bc428ffeB0AbHZp1PIr2QB",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Matthew Calcagno <matthewcal@ext.inditex.com>"
+    },
+    "s_b4d62ac0bb387f": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dcd74f2ceffe6FdzSAXSSJwJxo",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Matthew Calcagno <matthewcal@ext.inditex.com>"
+    },
+    "s_c8382aa71b749a": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d87501ee7ffe4872AS9l6OGoAH",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Matthew Calcagno <matthewcal@ext.inditex.com>"
+    },
+    "s_ec7ace04eea29b": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d87555e40ffekQK5GEeolMAYtc",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Matthew Calcagno <matthewcal@ext.inditex.com>"
+    }
+  }
+}
