@@ -1,0 +1,14 @@
+plugins/automations/server/engine/upstream/packages/extension-github/src/publication.ts
+  h_7d2b44d56feab6 380-427,432-435
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "ff6b9c81dbc57720cf7a4a1c70d1b774254f70d1",
+  "prompts": {},
+  "humans": {
+    "h_7d2b44d56feab6": {
+      "author": "Matthew Calcagno <matthewcal@ext.inditex.com>"
+    }
+  }
+}
