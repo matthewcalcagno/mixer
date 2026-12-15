@@ -51,7 +51,7 @@ OpenChamber's CLI runs and manages its server, remote access, and updates. Its A
 
 ## Mobile and voice
 
-Both tools provide iOS and Android clients and support dictation and spoken replies. The mobile app is the full app, native on iOS and Android, with full feature parity with desktop. OpenChamber packages its web interface with Capacitor and adds native integrations around the WebView.
+Mixer supports local dictation. OpenChamber supports dictation and spoken replies. OpenChamber packages its web interface with Capacitor and adds native integrations around the WebView.
 
 ## Comparison
 
@@ -78,7 +78,7 @@ Both tools provide iOS and Android clients and support dictation and spoken repl
 | Per-worktree dev server URLs | Yes (`web--fix-auth--my-app.localhost`)                                                            | Preview and port detection                     |
 | Plan usage                   | Yes                                                                                                | -                                              |
 | Plugins                      | Yes (new screens, panels, agent hooks, and providers, one plugin runs on desktop, web, and mobile) | No                                             |
-| Voice                        | Yes (local dictation, realtime voice)                                                              | Dictation and spoken replies                   |
+| Voice                        | Local dictation                                                                                    | Dictation and spoken replies                   |
 | Telemetry                    | None                                                                                               | -                                              |
 
 See also: [Mixer vs Conductor](/alternatives/conductor), [Mixer vs Superset](/alternatives/superset), [Mixer vs Happy Coder](/alternatives/happy-coder).

@@ -47,13 +47,13 @@ test("configuration edits validate before writing and preserve unrelated setting
 test("configuration paths edit fields inside speech provider variants", async () => {
   const home = await mkdtemp(path.join(tmpdir(), "mixer-speech-edit-"));
   try {
-    editPersistedConfig(home, "features.voiceMode.stt", { value: { provider: "openai" } });
-    editPersistedConfig(home, "features.voiceMode.stt.apiKey", { value: "site-secret" });
+    editPersistedConfig(home, "features.dictation.stt", { value: { provider: "openai" } });
+    editPersistedConfig(home, "features.dictation.stt.apiKey", { value: "site-secret" });
     const config = readPersistedConfig(home);
-    expect(getPersistedConfigValue(config, "features.voiceMode.stt.apiKey")).toBe("site-secret");
-    editPersistedConfig(home, "features.voiceMode.stt.apiKey", { unset: true });
+    expect(getPersistedConfigValue(config, "features.dictation.stt.apiKey")).toBe("site-secret");
+    editPersistedConfig(home, "features.dictation.stt.apiKey", { unset: true });
     expect(
-      getPersistedConfigValue(readPersistedConfig(home), "features.voiceMode.stt.apiKey"),
+      getPersistedConfigValue(readPersistedConfig(home), "features.dictation.stt.apiKey"),
     ).toBeUndefined();
   } finally {
     await rm(home, { recursive: true, force: true });

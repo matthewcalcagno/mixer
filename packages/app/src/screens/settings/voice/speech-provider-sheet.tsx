@@ -43,7 +43,6 @@ import {
 import {
   SPEECH_PROVIDERS,
   buildOpenAiModelOptions,
-  buildOpenAiVoiceOptions,
   formatLanguages,
   formatModelSize,
   getLocalModelState,
@@ -142,11 +141,9 @@ export function SpeechProviderSheet({
       </SettingsCard>
       {state.provider === "local" ? (
         <>
-          {state.kind === "stt" ? (
-            <SettingsCard>
-              <LanguageField state={state} model={model} />
-            </SettingsCard>
-          ) : null}
+          <SettingsCard>
+            <LanguageField state={state} model={model} />
+          </SettingsCard>
           <LocalModelList state={state} model={model} localModels={localModels} />
         </>
       ) : (
@@ -210,10 +207,9 @@ function LanguageField({ state, model }: FormProps) {
 function OpenAiFields({ state, model }: FormProps) {
   const { t } = useTranslation();
   const modelOptions = useMemo(
-    () => buildOpenAiModelOptions(state.kind, state.openAiModel),
-    [state.kind, state.openAiModel],
+    () => buildOpenAiModelOptions(state.openAiModel),
+    [state.openAiModel],
   );
-  const voiceOptions = useMemo(() => buildOpenAiVoiceOptions(state.voice), [state.voice]);
   const apiKeyInfo = useMemo(
     () => (
       <SettingsInfoTip
@@ -264,18 +260,7 @@ function OpenAiFields({ state, model }: FormProps) {
         onValueChange={model.setOpenAiModel}
         disabled={state.fields.model.readOnly}
       />
-      {state.kind === "stt" ? (
-        <LanguageField state={state} model={model} />
-      ) : (
-        <SettingsSelect
-          label={t("settings.voice.voice")}
-          hint={setByHint(t, state.fields.voice)}
-          value={state.voice}
-          options={voiceOptions}
-          onValueChange={model.setVoice}
-          disabled={state.fields.voice.readOnly}
-        />
-      )}
+      <LanguageField state={state} model={model} />
     </SettingsCard>
   );
 }
@@ -291,13 +276,10 @@ function LocalModelList({
 }: FormProps & { localModels: LocalSpeechModels }) {
   const { t } = useTranslation();
   const { models, isLoading, error, refresh, download, remove } = localModels;
-  const kindModels = useMemo(
-    () => models.filter((entry) => entry.kind === state.kind),
-    [models, state.kind],
-  );
+  const kindModels = useMemo(() => models.filter((entry) => entry.kind === "stt"), [models]);
   const selectedId =
     state.localModel ??
-    resolveLocalModel({ kind: state.kind, model: state.savedLocalModel, localModels: models })?.id;
+    resolveLocalModel({ model: state.savedLocalModel, localModels: models })?.id;
   const source = state.fields.model;
 
   if (kindModels.length === 0) {

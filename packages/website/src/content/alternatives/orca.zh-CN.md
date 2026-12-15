@@ -31,7 +31,7 @@ Orca 默认在其桌面应用内运行，并通过两种方式访问其他机器
 
 两者都有 iOS 和 Android 应用。
 
-Mixer 的移动应用就是完整的应用，在 iOS 和 Android 上原生运行，功能与桌面端完全一致。它们已在 App Store 和 Google Play 上架。要从手机连接，请开启中继并扫描二维码。daemon 主动向外连接到中继，你的手机在中继处与它会合，因此你不需要 VPN、端口转发、SSH 或账号。通信是端到端加密的，[中继服务器](https://github.com/getpaseo/paseo-relay)也是开源的。你也可以通过 Tailscale 直接连接。
+它们已在 App Store 和 Google Play 上架。要从手机连接，请开启中继并扫描二维码。daemon 主动向外连接到中继，你的手机在中继处与它会合，因此你不需要 VPN、端口转发、SSH 或账号。通信是端到端加密的，[中继服务器](https://github.com/getpaseo/paseo-relay)也是开源的。你也可以通过 Tailscale 直接连接。
 
 Orca 的移动伴侣应用处于 beta 阶段，iOS 版在 App Store 上提供，Android 版以 APK 下载提供。它可以回复 Agent、以终端或 Chat UI 打开会话、提交更改，以及在配对的桌面端上创建工作区。Orca Relay 同样处于 beta 阶段，用于在手机与桌面不在同一网络时连接手机，并且需要登录 Orca 账号。没有 Orca Relay 时，手机需要通过局域网或 Tailscale 访问桌面端。
 
@@ -111,7 +111,7 @@ Mixer 不需要账号，也不收集遥测数据。
 | 每个 worktree 的开发服务器 URL | 是（`web--fix-auth--my-app.localhost`）                                            | SSH worktree 的端口转发                        |
 | 套餐用量                       | 是                                                                                 | 是（用量跟踪、账号切换）                       |
 | 插件                           | 是（新界面、面板、Agent hook 和 Provider，同一个插件可在桌面端、Web 和移动端运行） | 实验性，仅限桌面端                             |
-| 语音                           | 是（本地语音输入、实时语音）                                                       | 语音输入                                       |
+| 语音                           | 本地听写                                                                           | 语音输入                                       |
 | 遥测                           | 无                                                                                 | 匿名使用数据，可选择退出                       |
 
 另请参阅：[Mixer 与 Conductor 对比](/alternatives/conductor)、[Mixer 与 Superset 对比](/alternatives/superset)、[Mixer 与 OpenChamber 对比](/alternatives/openchamber)。

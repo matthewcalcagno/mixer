@@ -89,7 +89,7 @@ Mixer is Apache-2.0 and runs your agents through a daemon you control. OpenCode 
 
 ## Voice
 
-Mixer supports dictation and realtime voice mode. Speech-to-text and text-to-speech can run locally on your device.
+Mixer supports dictation with local speech-to-text.
 
 ## Comparison
 
@@ -116,7 +116,7 @@ Mixer supports dictation and realtime voice mode. Speech-to-text and text-to-spe
 | Per-worktree dev server URLs | Yes (`web--fix-auth--my-app.localhost`)                                                            | No                                              |
 | Plan usage                   | Yes                                                                                                | -                                               |
 | Plugins                      | Yes (new screens, panels, agent hooks, and providers, one plugin runs on desktop, web, and mobile) | No                                              |
-| Voice                        | Yes (local dictation, realtime voice)                                                              | No                                              |
+| Voice                        | Local dictation                                                                                    | No                                              |
 | Telemetry                    | None                                                                                               | -                                               |
 
 See also: [Mixer vs Codex App](/alternatives/codex-app), [Mixer vs Claude Desktop](/alternatives/claude-desktop), [Mixer vs OpenChamber](/alternatives/openchamber).

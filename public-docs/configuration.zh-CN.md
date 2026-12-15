@@ -108,9 +108,7 @@ Agent Provider，包括 Mixer 自带的一等 Provider 和你在 `agents.provide
 
 ## 语音 {#voice}
 
-语音通过 `features.dictation` 和 `features.voiceMode` 配置，Provider 凭据放在 `providers` 下。
-
-语音的设计理念、架构以及完整的本地和 OpenAI 设置示例，见[语音文档](/docs/voice)。
+在 `features.dictation` 下配置听写。有关语音转文字 Provider 和环境变量覆盖项，请参阅[语音](/docs/voice)。
 
 ## 内置的 Web UI {#bundled-web-ui}
 
@@ -261,16 +259,6 @@ URI 中的 `password=` 总是优先于环境变量，因此你可以全局设置
 - `MIXER_LOG_FILE_ROTATE_SIZE`，覆盖 `log.file.rotate.maxSize`
 - `MIXER_LOG_FILE_ROTATE_COUNT`，覆盖 `log.file.rotate.maxFiles`
 - `MIXER_LOG`、`MIXER_LOG_FORMAT`，旧版日志覆盖项（仍受支持）
-- `OPENAI_API_KEY`，覆盖 OpenAI Provider 密钥
-- `OPENAI_STT_API_KEY`、`OPENAI_STT_BASE_URL`，OpenAI 语音转文字端点（听写和语音模式 STT）
-- `OPENAI_TTS_API_KEY`、`OPENAI_TTS_BASE_URL`，OpenAI 文字转语音端点（语音模式 TTS）
-- `MIXER_VOICE_LLM_PROVIDER`，覆盖语音 LLM Provider（`claude`、`codex`、`opencode`）
-- `MIXER_DICTATION_STT_PROVIDER`、`MIXER_VOICE_STT_PROVIDER`、`MIXER_VOICE_TTS_PROVIDER`，覆盖语音 Provider 的选择（`local` 或 `openai`）
-- `MIXER_LOCAL_MODELS_DIR`，控制本地模型目录
-- `MIXER_DICTATION_LOCAL_STT_MODEL`，覆盖本地听写 STT 模型
-- `MIXER_VOICE_LOCAL_STT_MODEL`、`MIXER_VOICE_LOCAL_TTS_MODEL`，覆盖本地语音 STT/TTS 模型
-- `MIXER_DICTATION_LANGUAGE`、`MIXER_VOICE_LANGUAGE`，覆盖听写和语音 STT 的语言
-- `MIXER_VOICE_LOCAL_TTS_SPEAKER_ID`、`MIXER_VOICE_LOCAL_TTS_SPEED`，可选的本地语音 TTS 调优
 
 ## Schema {#schema}
 

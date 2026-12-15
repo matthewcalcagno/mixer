@@ -24,7 +24,7 @@ Mixer 是一个完整的 Agent 开发环境。你可以运行编程 Agent、编�
 
 Mixer 运行你已经在用的编程 Agent，沿用你的订阅、凭据、配置、技能和 MCP 服务器。你的 Agent 使用你机器上的文件和工具。参见[支持的 Provider](/docs/supported-providers)。
 
-你可以口述任务，或使用[语音模式](/docs/voice)。语音转文字和文字转语音默认在本地运行，也可以在设置中选择云端 Provider。
+你可以用本地语音转文字[听写任务](/docs/voice)，也可以配置兼容 OpenAI 的 Provider。
 
 ## 在另一台设备上继续 {#continue-from-another-device}
 

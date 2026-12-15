@@ -6,7 +6,7 @@ import { PersistedConfigSchema } from "../persisted-config.js";
 import { resolveSpeechConfig } from "./speech-config-resolver.js";
 
 describe("resolveSpeechConfig", () => {
-  test("resolves local-first defaults with voice mode off until turned on", () => {
+  test("resolves local-first defaults for Dictation", () => {
     const mixerHome = "/tmp/mixer-home";
     const persisted = PersistedConfigSchema.parse({});
     const env = {} as NodeJS.ProcessEnv;
@@ -57,19 +57,14 @@ describe("resolveSpeechConfig", () => {
     });
   });
 
-  test("resolves feature-scoped local speech settings", () => {
+  test("ignores retired Voice Mode environment variables and resolves Dictation", () => {
     const persisted = PersistedConfigSchema.parse({
-      features: {
-        voiceMode: {
-          enabled: true,
-          turnDetection: { provider: "local" },
-          stt: { provider: "openai", apiKey: "persisted-key", model: "gpt-4o-transcribe" },
-        },
-      },
+      features: {},
     });
     const env = {
       MIXER_DICTATION_LOCAL_STT_MODEL: "parakeet-tdt-0.6b-v2-int8",
-      MIXER_VOICE_LOCAL_STT_MODEL: "parakeet-tdt-0.6b-v2-int8",
+      MIXER_VOICE_MODE_ENABLED: "true",
+      MIXER_VOICE_LOCAL_STT_MODEL: "retired-model",
       MIXER_VOICE_LOCAL_TTS_MODEL: "kokoro-en-v0_19",
       MIXER_VOICE_LOCAL_TTS_SPEAKER_ID: "5",
       MIXER_VOICE_LOCAL_TTS_SPEED: "1.35",
@@ -94,8 +89,7 @@ describe("resolveSpeechConfig", () => {
         dictationStt: "parakeet-tdt-0.6b-v2-int8",
         voiceStt: "parakeet-tdt-0.6b-v2-int8",
         voiceTts: "kokoro-en-v0_19",
-        voiceTtsSpeakerId: 5,
-        voiceTtsSpeed: 1.35,
+        voiceTtsSpeakerId: 0,
       },
     });
     expect(result.speech.providers.dictationStt).toEqual({
@@ -104,36 +98,35 @@ describe("resolveSpeechConfig", () => {
       enabled: true,
     });
     expect(result.speech.providers.voiceStt).toEqual({
-      provider: "openai",
-      explicit: true,
-      enabled: true,
+      provider: "local",
+      explicit: false,
+      enabled: false,
     });
     expect(result.speech.providers.voiceTurnDetection).toEqual({
       provider: "local",
-      explicit: true,
-      enabled: true,
+      explicit: false,
+      enabled: false,
     });
     expect(result.speech.providers.voiceTts).toEqual({
       provider: "local",
-      explicit: true,
-      enabled: true,
+      explicit: false,
+      enabled: false,
     });
     expect(result.speech.local?.models.dictationStt).toBe("parakeet-tdt-0.6b-v2-int8");
     expect(result.speech.local?.models.voiceStt).toBe("parakeet-tdt-0.6b-v2-int8");
     expect(result.speech.local?.models.voiceTts).toBe("kokoro-en-v0_19");
-    expect(result.speech.local?.models.voiceTtsSpeakerId).toBe(5);
-    expect(result.speech.local?.models.voiceTtsSpeed).toBe(1.35);
+    expect(result.speech.local?.models.voiceTtsSpeakerId).toBe(0);
+    expect(result.speech.local?.models.voiceTtsSpeed).toBeUndefined();
     expect(result.speech.sttLanguages).toEqual({
       dictation: "es",
-      voice: "pt",
+      voice: "es",
     });
-    expect(result.openai?.stt?.apiKey).toBe("persisted-key");
-    expect(result.openai?.tts?.apiKey).toBe("env-key");
-    expect(result.openai?.stt?.model).toBe("gpt-4o-transcribe");
+    expect(result.openai?.stt).toBeUndefined();
+    expect(result.openai?.tts).toBeUndefined();
   });
 
   test.each(["local", "openai"])(
-    "resolves STT language from env, settings, and voice-to-dictation fallback (%s)",
+    "resolves Dictation language from env and settings (%s)",
     (provider) => {
       const persisted = PersistedConfigSchema.parse({
         features: {
@@ -141,12 +134,6 @@ describe("resolveSpeechConfig", () => {
             stt: {
               provider,
               language: "fr",
-            },
-          },
-          voiceMode: {
-            stt: {
-              provider,
-              language: "de",
             },
           },
         },
@@ -172,7 +159,6 @@ describe("resolveSpeechConfig", () => {
     const persisted = PersistedConfigSchema.parse({
       features: {
         dictation: { enabled: false },
-        voiceMode: { enabled: false },
       },
     });
 

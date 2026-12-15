@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { LocalSpeechModel } from "@mixer/protocol/speech/rpc-schemas";
 import {
   buildOpenAiModelOptions,
-  getSpeechSite,
+  getDictationSpeechSite,
   formatLanguages,
   formatModelSize,
   getLocalModelState,
@@ -40,19 +40,10 @@ describe("voice settings", () => {
   it("keeps local STT language from the wire when opening a provider sheet", () => {
     const features = {
       dictation: { enabled: true, stt: { provider: "local", language: "fr" } },
-      voiceMode: {
-        enabled: false,
-        stt: { provider: "local", language: "de" },
-        tts: { provider: "local" },
-      },
     };
-    expect(getSpeechSite(features, "dictation.stt")).toMatchObject({
+    expect(getDictationSpeechSite(features.dictation.stt)).toMatchObject({
       provider: "local",
       language: "fr",
-    });
-    expect(getSpeechSite(features, "voiceMode.stt")).toMatchObject({
-      provider: "local",
-      language: "de",
     });
   });
 
@@ -74,21 +65,21 @@ describe("voice settings", () => {
   it("flags an OpenAI site with no saved key and no env key", () => {
     const summary = (envOverrides: Record<string, string>) =>
       summarizeSpeechSite({
-        siteId: "voiceMode.tts",
+        siteId: "dictation.stt",
         site: { provider: "openai", hasApiKey: false },
         envOverrides,
         localModels: catalog,
       });
-    expect(summary({})).toEqual({ kind: "openai", model: "tts-1", missingKey: true });
-    expect(summary({ "features.voiceMode.tts.apiKey": "OPENAI_API_KEY" })).toEqual({
+    expect(summary({})).toEqual({ kind: "openai", model: "whisper-1", missingKey: true });
+    expect(summary({ "features.dictation.stt.apiKey": "OPENAI_API_KEY" })).toEqual({
       kind: "openai",
-      model: "tts-1",
+      model: "whisper-1",
       missingKey: false,
     });
   });
 
   it("keeps a custom OpenAI-compatible model id selectable", () => {
-    expect(buildOpenAiModelOptions("stt", "my-whisper").at(-1)).toEqual({
+    expect(buildOpenAiModelOptions("my-whisper").at(-1)).toEqual({
       value: "my-whisper",
       label: "my-whisper",
     });

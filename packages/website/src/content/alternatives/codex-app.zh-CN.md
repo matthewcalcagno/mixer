@@ -83,7 +83,7 @@ mixer send <agent-id> "add tests"
 
 Codex App 支持语音输入。
 
-Mixer 支持语音输入和实时语音模式。语音转文字和文字转语音都可以在你的设备上本地运行。
+Mixer 支持本地语音转文字，可以用来听写。
 
 ## 对比 {#comparison}
 
@@ -110,7 +110,7 @@ Mixer 支持语音输入和实时语音模式。语音转文字和文字转语�
 | 每个 worktree 的开发服务器 URL | 是（`web--fix-auth--my-app.localhost`）                                            | 否                                    |
 | 套餐用量                       | 是                                                                                 | -                                     |
 | 插件                           | 是（新界面、面板、Agent hook 和 Provider，同一个插件可在桌面端、Web 和移动端运行） | 否                                    |
-| 语音                           | 是（本地语音输入、实时语音）                                                       | 语音输入                              |
+| 语音                           | 本地听写                                                                           | 语音输入                              |
 | 遥测                           | 无                                                                                 | -                                     |
 
 另请参阅：[Mixer 与 Claude Desktop 对比](/alternatives/claude-desktop)、[Mixer 与 OpenCode Desktop 对比](/alternatives/opencode-desktop)、[所有支持的 Provider](/agents)。

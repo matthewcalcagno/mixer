@@ -26,11 +26,11 @@ test("configures an env-pinned OpenAI site and keeps the saved key on later save
 }) => {
   try {
     await openVoiceSettings(page);
-    await expectSpeechSiteSummary(page, "Listening", "OpenAI · whisper-1");
+    await expectSpeechSiteSummary(page, "Speech-to-text", "OpenAI · whisper-1");
 
     const sheet = await test.step("the env var decides the provider", async () => {
-      const opened = await openSpeechSite(page, "Listening");
-      await expect(opened.getByText("Set by MIXER_VOICE_STT_PROVIDER")).toBeVisible();
+      const opened = await openSpeechSite(page, "Speech-to-text");
+      await expect(opened.getByText("Set by MIXER_DICTATION_STT_PROVIDER")).toBeVisible();
       await expect(providerOption(opened, "Local")).toBeDisabled();
       await expect(providerOption(opened, "OpenAI")).toHaveAttribute("aria-selected", "true");
       await expect(opened.getByText("Set by OPENAI_API_KEY")).toBeVisible();
@@ -43,12 +43,12 @@ test("configures an env-pinned OpenAI site and keeps the saved key on later save
       await saveSpeechSite(sheet);
       await expectSheetClosed(page);
       await expect
-        .poll(() => readSpeechSite("voiceMode.stt"))
+        .poll(() => readSpeechSite("dictation.stt"))
         .toMatchObject({ provider: "openai", hasApiKey: true, baseUrl: BASE_URL });
     });
 
     await test.step("reopening shows the key as saved without revealing it", async () => {
-      const reopened = await openSpeechSite(page, "Listening");
+      const reopened = await openSpeechSite(page, "Speech-to-text");
       await expect(apiKeyInput(reopened)).toHaveValue("");
       await expect(apiKeyInput(reopened)).toHaveAttribute("placeholder", "Saved");
       await expect(reopened.getByText("Set by OPENAI_API_KEY")).toHaveCount(0);
@@ -61,19 +61,19 @@ test("configures an env-pinned OpenAI site and keeps the saved key on later save
       await baseUrlInput(sheetAgain).fill("");
       await saveSpeechSite(sheetAgain);
       await expectSheetClosed(page);
-      const site = await readSpeechSite("voiceMode.stt");
+      const site = await readSpeechSite("dictation.stt");
       expect(site).toMatchObject({ provider: "openai", hasApiKey: true });
       expect(site).not.toHaveProperty("baseUrl");
     });
   } finally {
-    await resetSpeechSite("voiceMode.stt");
+    await resetSpeechSite("dictation.stt");
   }
 });
 
 test("a failed save keeps the sheet open with the user's input", async ({ page }) => {
   try {
     await openVoiceSettings(page);
-    const sheet = await openSpeechSite(page, "Speaking");
+    const sheet = await openSpeechSite(page, "Speech-to-text");
     await baseUrlInput(sheet).fill(BASE_URL);
 
     await withUnwritableDaemonConfig(async () => {
@@ -85,9 +85,9 @@ test("a failed save keeps the sheet open with the user's input", async ({ page }
     await saveSpeechSite(sheet);
     await expectSheetClosed(page);
     await expect
-      .poll(() => readSpeechSite("voiceMode.tts"))
+      .poll(() => readSpeechSite("dictation.stt"))
       .toMatchObject({ provider: "openai", baseUrl: BASE_URL });
   } finally {
-    await resetSpeechSite("voiceMode.tts");
+    await resetSpeechSite("dictation.stt");
   }
 });

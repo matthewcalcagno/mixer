@@ -51,7 +51,7 @@ OpenChamber 的 CLI 用于运行和管理它的服务端、远程访问和更新
 
 ## 移动端与语音 {#mobile-and-voice}
 
-两者都提供 iOS 和 Android 客户端，并支持语音输入和语音回复。Mixer 的移动应用就是完整的应用，在 iOS 和 Android 上原生运行，功能与桌面端完全一致。OpenChamber 用 Capacitor 打包它的 Web 界面，并在 WebView 周围添加原生集成。
+Mixer 支持本地听写。OpenChamber 支持语音输入和语音回复。OpenChamber 用 Capacitor 打包它的 Web 界面，并在 WebView 周围添加原生集成。
 
 ## 对比 {#comparison}
 
@@ -78,7 +78,7 @@ OpenChamber 的 CLI 用于运行和管理它的服务端、远程访问和更新
 | 每个 worktree 的开发服务器 URL | 是（`web--fix-auth--my-app.localhost`）                                            | 预览和端口检测                                |
 | 套餐用量                       | 是                                                                                 | -                                             |
 | 插件                           | 是（新界面、面板、Agent hook 和 Provider，同一个插件可在桌面端、Web 和移动端运行） | 否                                            |
-| 语音                           | 是（本地语音输入、实时语音）                                                       | 语音输入和语音回复                            |
+| 语音                           | 本地听写                                                                           | 语音输入和语音回复                            |
 | 遥测                           | 无                                                                                 | -                                             |
 
 另请参阅：[Mixer 与 Conductor 对比](/alternatives/conductor)、[Mixer 与 Superset 对比](/alternatives/superset)、[Mixer 与 Happy Coder 对比](/alternatives/happy-coder)。

@@ -1,127 +1,45 @@
 ---
 title: 语音
-description: Mixer 的语音架构、本地优先的模型执行以及 Provider 配置。
+description: 为 Mixer 的听写功能配置本地或 OpenAI 语音转文字。
 nav: 语音
 ---
 
 # 语音 {#voice}
 
-Mixer 对语音提供一流的支持，可用于口述输入，以及与编程环境进行语音模式对话。
+听写会把你说的话转成 Composer 中的文字。点击麦克风按钮开始录音。发送前可以检查转写内容。
 
-## 设计理念 {#philosophy}
+## 本地听写 {#local-dictation}
 
-语音以本地优先。你可以完全在设备上运行语音功能，也可以为语音功能选择 OpenAI。对于语音推理和编排，Mixer 复用你机器上已安装并完成认证的 Agent Provider。
+听写默认开启。在 **设置 → 语音** 中可以更换 Provider 或关闭听写。如果所选本地模型尚未安装，Mixer 会下载它。你也可以在同一页面下载或删除本地语音转文字模型。
 
-这让凭据和执行都留在你的环境中，也避免了引入一套独立的、只能在云端运行的语音系统。
+默认模型 `parakeet-tdt-0.6b-v2-int8` 支持英语。使用其他语言时，请选择多语言模型，例如 `parakeet-tdt-0.6b-v3-int8` 或 `whisper-base`。本地模型会自动识别语言。设置 `language` 不会增加模型支持的语言。
 
-## 架构 {#architecture}
+Mixer 默认将模型保存在 `$MIXER_HOME/models/local-speech`。要使用其他目录，请设置 `providers.local.modelsDir` 或 `MIXER_LOCAL_MODELS_DIR`。
 
-- 语音输入输出：每个功能各自的 STT 和 TTS Provider（`local` 或 `openai`）
-- 本地语音运行时：默认在 CPU 上执行的 ONNX 模型
-- 语音 LLM 编排：使用你配置的 Provider（`claude`、`codex` 或 `opencode`）的隐藏 Agent 会话
-- 工具路径：用于语音工具和 Agent 控制的 MCP stdio 桥
+## OpenAI 听写 {#openai-dictation}
 
-## 本地语音 {#local-speech}
-
-本地语音默认使用模型 ID `parakeet-tdt-0.6b-v2-int8`（STT）和 `kokoro-en-v0_19`（TTS，speaker 0 / voice 00）。
-
-缺失的模型会在 daemon 启动时下载到 `$MIXER_HOME/models/local-speech`。只会下载缺失的文件。
-
-### 本地 STT 模型与语言支持 {#local-stt-models-and-language-support}
-
-| 模型 ID                     | 语言                                                                                                                                                                                                                                                                  |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `parakeet-tdt-0.6b-v2-int8` | 仅英语（默认）。包含标点和大小写。                                                                                                                                                                                                                                    |
-| `parakeet-tdt-0.6b-v3-int8` | 25 种欧洲语言，自动检测：保加利亚语、克罗地亚语、捷克语、丹麦语、荷兰语、英语、爱沙尼亚语、芬兰语、法语、德语、希腊语、匈牙利语、意大利语、拉脱维亚语、立陶宛语、马耳他语、波兰语、葡萄牙语、罗马尼亚语、俄语、斯洛伐克语、斯洛文尼亚语、西班牙语、瑞典语、乌克兰语。 |
-
-**要使用英语以外的语言，请把本地 STT 模型切换为 `parakeet-tdt-0.6b-v3-int8`。** v3 会自动检测说话的语言，没有针对单个语言的设置。下面的 `language` 字段**不会**影响本地 Parakeet 模型（v2 仅支持英语，v3 自动检测）；它只适用于 OpenAI STT Provider。
+在 **设置 → 语音 → 语音转文字** 中选择 **OpenAI**，然后输入 API 密钥。也可以在 `config.json` 中配置：
 
 ```json
 {
   "version": 1,
   "features": {
     "dictation": {
-      "stt": { "provider": "local", "model": "parakeet-tdt-0.6b-v2-int8", "language": "en" }
-    },
-    "voiceMode": {
-      "llm": { "provider": "claude", "model": "haiku" },
-      "stt": { "provider": "local", "model": "parakeet-tdt-0.6b-v2-int8", "language": "en" },
-      "tts": { "provider": "local", "model": "kokoro-en-v0_19", "speakerId": 0 }
-    }
-  },
-  "providers": {
-    "local": {
-      "modelsDir": "~/.mixer/models/local-speech"
+      "stt": { "provider": "openai", "model": "gpt-4o-mini-transcribe", "language": "en" }
     }
   }
 }
 ```
 
-对于多语言的本地口述，请把模型设置为 v3。它会自动检测语言，因此不需要 `language` 字段：
+Mixer 会将音频发送到 Provider 的转写端点。要使用兼容 OpenAI 的服务器，请设置 `features.dictation.stt.baseUrl`。设置中保存的 `apiKey` 或 `baseUrl` 优先于环境变量。未保存时，Mixer 先读取 `OPENAI_STT_API_KEY` 和 `OPENAI_STT_BASE_URL`，再读取 `OPENAI_API_KEY` 和 `OPENAI_BASE_URL`。
 
-```json
-{
-  "version": 1,
-  "features": {
-    "dictation": {
-      "stt": { "provider": "local", "model": "parakeet-tdt-0.6b-v3-int8" }
-    }
-  }
-}
-```
+## 环境变量覆盖项 {#environment-overrides}
 
-`language` 字段只适用于 OpenAI STT Provider：口述使用 `features.dictation.stt.language`，语音模式使用 `features.voiceMode.stt.language`。如果省略语音语言，Mixer 会先使用口述语言，再退回到 `en`。它对本地 Parakeet 模型没有任何作用。
-
-## OpenAI 语音选项 {#openai-voice-option}
-
-把 Provider 字段设置为 `openai` 并提供 OpenAI 凭据，即可把口述、语音 STT 和语音 TTS 切换到 OpenAI。
-
-```json
-{
-  "version": 1,
-  "features": {
-    "dictation": { "stt": { "provider": "openai" } },
-    "voiceMode": {
-      "stt": { "provider": "openai" },
-      "tts": { "provider": "openai" }
-    }
-  },
-  "providers": {
-    "openai": {
-      "stt": {
-        "apiKey": "...",
-        "baseUrl": "https://api.openai.com/v1"
-      },
-      "tts": {
-        "apiKey": "...",
-        "baseUrl": "https://api.openai.com/v1"
-      }
-    }
-  }
-}
-```
-
-`providers.openai.stt` 用于口述和语音模式的语音转文字，`providers.openai.tts` 用于语音模式的文字转语音。由于两者独立解析，你可以把 STT 和 TTS 指向不同的端点。未设置时，各自先退回到 `providers.openai.apiKey`/`baseUrl`，再退回到 `OPENAI_API_KEY`/`OPENAI_BASE_URL`。这些设置只配置 Mixer 的 OpenAI 语音流量，不会改变 Codex 或其他基于 OpenAI 的工具。
-
-Mixer 在配置的 OpenAI base URL 下使用以下路径：
-
-- 口述 STT：`/v1/audio/transcriptions`
-- 语音模式 STT：`/v1/audio/transcriptions`
-- 语音模式 TTS：`/v1/audio/speech`
-
-## 环境变量 {#environment-variables}
-
-- `MIXER_VOICE_LLM_PROVIDER`：覆盖语音 Agent 的 Provider
-- `MIXER_DICTATION_STT_PROVIDER`、`MIXER_VOICE_STT_PROVIDER`、`MIXER_VOICE_TTS_PROVIDER`：选择语音 Provider（`local` 或 `openai`）
-- `OPENAI_STT_API_KEY`、`OPENAI_STT_BASE_URL`：OpenAI 语音转文字端点（口述 + 语音模式 STT）
-- `OPENAI_TTS_API_KEY`、`OPENAI_TTS_BASE_URL`：OpenAI 文字转语音端点（语音模式 TTS）
-- `MIXER_LOCAL_MODELS_DIR`：本地模型存储目录
-- `MIXER_DICTATION_LOCAL_STT_MODEL`：本地口述 STT 模型 ID
-- `MIXER_VOICE_LOCAL_STT_MODEL`、`MIXER_VOICE_LOCAL_TTS_MODEL`：本地语音 STT/TTS 模型 ID
-- `MIXER_DICTATION_LANGUAGE`：口述 STT 语言（仅限 OpenAI STT；本地 Parakeet 会忽略）
-- `MIXER_VOICE_LANGUAGE`：语音模式 STT 语言；未设置时退回到 `MIXER_DICTATION_LANGUAGE`（仅限 OpenAI STT；本地 Parakeet 会忽略）
-- `MIXER_VOICE_LOCAL_TTS_SPEAKER_ID`、`MIXER_VOICE_LOCAL_TTS_SPEED`：可选的本地语音 TTS 调优
-
-## 使用须知 {#operational-notes}
-
-语音模式可以启动和控制 Agent。请像对待直接的 Agent 指令一样谨慎对待语音提示词，尤其是在指定工作目录或执行破坏性操作时。
+| 变量                              | 设置                  |
+| --------------------------------- | --------------------- |
+| `MIXER_DICTATION_ENABLED`         | 开启或关闭听写        |
+| `MIXER_DICTATION_STT_PROVIDER`    | `local` 或 `openai`   |
+| `MIXER_DICTATION_LOCAL_STT_MODEL` | 本地模型 ID           |
+| `MIXER_DICTATION_LANGUAGE`        | 传给 Provider 的语言  |
+| `STT_MODEL`                       | OpenAI 模型 ID        |
+| `STT_CONFIDENCE_THRESHOLD`        | OpenAI 转写置信度阈值 |

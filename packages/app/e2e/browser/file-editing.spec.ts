@@ -1148,62 +1148,94 @@ async function savedEditorDrafts(page: Page) {
 
 test.describe("Monaco Electron file editing", () => {
   test.skip(process.env.MIXER_WEB_PLATFORM !== "electron", "Uses the Electron editor overlay");
-  test("reports implicit any as an error in JSX governed by a nested jsconfig", async ({
-    page,
-    withWorkspace,
-  }) => {
-    const gate = await installDaemonWebSocketGate(page);
+  test("opens file search while the source editor has focus", async ({ page, withWorkspace }) => {
     await installDesktopRuntime(page, {
       serverId: getServerId(),
       daemonListen: `127.0.0.1:${getE2EDaemonPort()}`,
-      platform: "linux",
+      platform: process.platform === "darwin" ? "darwin" : "linux",
     });
-    const workspace = await withWorkspace({ prefix: "checked-jsx-" });
-    const code = path.join(workspace.repoPath, "code");
-    await mkdir(code);
-    await writeFile(
-      path.join(code, "jsconfig.json"),
-      JSON.stringify({
-        compilerOptions: { checkJs: true, jsx: "preserve" },
-        include: ["*.jsx"],
-      }),
-    );
-    await writeFile(
-      path.join(code, "example.jsx"),
-      "export const mapStateToProps = (state) => ({ value: state.value });\n",
-    );
+    const workspace = await withWorkspace({ prefix: "editor-file-search-" });
+    await writeFile(path.join(workspace.repoPath, "search-target.txt"), "Focused editor\n");
     await workspace.navigateTo();
-    await openFileExplorer(page);
-    await expandFolder(page, "code");
-    await openFileFromExplorer(page, "example.jsx");
-    const frame = page
+    await openWorkspaceFile(page, "search-target.txt");
+    const content = page
       .getByTestId("file-source-editor")
       .filter({ visible: true })
-      .frameLocator("iframe");
-    const inlineError = frame.locator(".mixer-error-lens-error");
-    await expect(inlineError.first()).toBeAttached({ timeout: 30_000 });
-    expect(await inlineError.evaluateAll(errorLensMessage)).toContain(
-      "Parameter 'state' implicitly has an 'any' type.",
-    );
-    const status = page.getByTestId("status-bar-problems");
-    await expect(status).toHaveAccessibleName("Problems: Errors 1, Warnings 0");
-    await status.click();
-    await expect(
-      page.getByTestId("workspace-problems-panel").getByText("typescript(7006)"),
-    ).toBeVisible();
-    await expect(inlineError.first()).toHaveCSS("user-select", "none");
-    await expect(inlineError.first()).toHaveCSS("pointer-events", "none");
-    await frame.getByRole("textbox", { name: "Editor content", exact: true }).focus();
-    await page.keyboard.press("Control+Home");
-    await page.keyboard.press("End");
-    gate.holdNextClientRequest("workspace.language.query.request");
-    await page.keyboard.insertText(" // still typing");
-    await gate.waitForHeldClientRequest();
-    await expect(frame.locator(".view-line").filter({ has: inlineError })).toContainText(
-      /still\s+typing\s+Parameter/,
-    );
-    gate.releaseHeldClientRequest();
+      .frameLocator("iframe")
+      .getByRole("textbox", { name: "Editor content", exact: true });
+    await content.focus();
+    await expect(content).toBeFocused();
+    await page.keyboard.press(process.platform === "darwin" ? "Meta+p" : "Control+p");
+    await expect(page.getByTestId("command-center-input")).toBeFocused();
   });
+
+  for (const configuration of ["nested jsconfig", "VS Code workspace settings"]) {
+    test(`reports implicit any as an error in JSX governed by ${configuration}`, async ({
+      page,
+      withWorkspace,
+    }) => {
+      const gate = await installDaemonWebSocketGate(page);
+      await installDesktopRuntime(page, {
+        serverId: getServerId(),
+        daemonListen: `127.0.0.1:${getE2EDaemonPort()}`,
+        platform: "linux",
+      });
+      const workspace = await withWorkspace({ prefix: "checked-jsx-" });
+      const code = path.join(workspace.repoPath, "code");
+      await mkdir(code);
+      if (configuration === "nested jsconfig") {
+        await writeFile(
+          path.join(code, "jsconfig.json"),
+          JSON.stringify({
+            compilerOptions: { checkJs: true, jsx: "preserve" },
+            include: ["*.jsx"],
+          }),
+        );
+      } else {
+        const settings = path.join(workspace.repoPath, ".vscode");
+        await mkdir(settings);
+        await writeFile(
+          path.join(settings, "settings.json"),
+          '{\n// Check JavaScript in inferred projects.\n"js/ts.implicitProjectConfig.checkJs": true,\n}',
+        );
+      }
+      await writeFile(
+        path.join(code, "example.jsx"),
+        "export const mapStateToProps = (state) => ({ value: state.value });\n",
+      );
+      await workspace.navigateTo();
+      await openFileExplorer(page);
+      await expandFolder(page, "code");
+      await openFileFromExplorer(page, "example.jsx");
+      const frame = page
+        .getByTestId("file-source-editor")
+        .filter({ visible: true })
+        .frameLocator("iframe");
+      const inlineError = frame.locator(".mixer-error-lens-error");
+      await expect(inlineError.first()).toBeAttached({ timeout: 30_000 });
+      expect(await inlineError.evaluateAll(errorLensMessage)).toContain(
+        "Parameter 'state' implicitly has an 'any' type.",
+      );
+      const status = page.getByTestId("status-bar-problems");
+      await expect(status).toHaveAccessibleName("Problems: Errors 1, Warnings 0");
+      await status.click();
+      await expect(
+        page.getByTestId("workspace-problems-panel").getByText("typescript(7006)"),
+      ).toBeVisible();
+      await expect(inlineError.first()).toHaveCSS("user-select", "none");
+      await expect(inlineError.first()).toHaveCSS("pointer-events", "none");
+      await frame.getByRole("textbox", { name: "Editor content", exact: true }).focus();
+      await page.keyboard.press("Control+Home");
+      await page.keyboard.press("End");
+      gate.holdNextClientRequest("workspace.language.query.request");
+      await page.keyboard.insertText(" // still typing");
+      await gate.waitForHeldClientRequest();
+      await expect(frame.locator(".view-line").filter({ has: inlineError })).toContainText(
+        /still\s+typing\s+Parameter/,
+      );
+      gate.releaseHeldClientRequest();
+    });
+  }
   test("shows compact Problems rows with readable locations and expandable details", async ({
     page,
     withWorkspace,

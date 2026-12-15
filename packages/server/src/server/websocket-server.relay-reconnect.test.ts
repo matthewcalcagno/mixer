@@ -252,10 +252,6 @@ function createServer(options?: {
     options?.auth,
     speechReadiness
       ? {
-          resolveStt: () => null,
-          resolveSttLanguage: () => "en",
-          resolveTts: () => null,
-          resolveTurnDetection: () => null,
           resolveDictationStt: () => null,
           resolveDictationSttLanguage: () => "en",
           getReadiness: () => speechReadiness,
@@ -310,14 +306,6 @@ function createReadySpeechReadinessSnapshot(): SpeechReadinessSnapshot {
       retryable: false,
       missingModelIds: [],
     },
-    realtimeVoice: {
-      enabled: true,
-      available: true,
-      reasonCode: "ready",
-      message: "Realtime voice is ready.",
-      retryable: false,
-      missingModelIds: [],
-    },
     voiceFeature: {
       enabled: true,
       available: true,
@@ -342,14 +330,6 @@ function createDownloadInProgressSpeechReadinessSnapshot(): SpeechReadinessSnaps
       available: false,
       reasonCode: "stt_unavailable",
       message: "Dictation is unavailable: speech-to-text service is not ready.",
-      retryable: false,
-      missingModelIds: [],
-    },
-    realtimeVoice: {
-      enabled: true,
-      available: false,
-      reasonCode: "stt_unavailable",
-      message: "Realtime voice is unavailable: speech-to-text service is not ready.",
       retryable: false,
       missingModelIds: [],
     },
@@ -1048,10 +1028,7 @@ describe("relay external socket reconnect behavior", () => {
       speechReadiness.dictation.enabled,
     );
     expect(serverInfo.capabilities?.voice?.dictation?.reason).toBe("");
-    expect(serverInfo.capabilities?.voice?.voice?.enabled).toBe(
-      speechReadiness.realtimeVoice.enabled,
-    );
-    expect(serverInfo.capabilities?.voice?.voice?.reason).toBe("");
+    expect(serverInfo.capabilities?.voice?.voice?.reason).toBe("Voice mode has been removed");
     await server.close();
   });
   test("broadcasts updated server_info when capabilities change", async () => {
@@ -1069,7 +1046,7 @@ describe("relay external socket reconnect behavior", () => {
     const secondEnvelope = sentServerInfoEnvelopes(socket)[1];
     const secondPayload = parseServerInfoStatusPayload(secondEnvelope.message?.payload);
     expect(secondPayload?.capabilities?.voice?.dictation.enabled).toBe(true);
-    expect(secondPayload?.capabilities?.voice?.voice.enabled).toBe(true);
+    expect(secondPayload?.capabilities?.voice?.voice.enabled).toBe(false);
     // Same readiness should not produce another server_info broadcast.
     server.publishSpeechReadiness(speechReadiness);
     expect(sentServerInfoEnvelopes(socket)).toHaveLength(2);
@@ -1089,9 +1066,9 @@ describe("relay external socket reconnect behavior", () => {
     const envelope = sentServerInfoEnvelopes(socket)[1];
     const payload = parseServerInfoStatusPayload(envelope.message?.payload);
     expect(payload?.capabilities?.voice?.dictation.enabled).toBe(true);
-    expect(payload?.capabilities?.voice?.voice.enabled).toBe(true);
+    expect(payload?.capabilities?.voice?.voice.enabled).toBe(false);
     expect(payload?.capabilities?.voice?.dictation.reason).toContain("Try again in a few minutes.");
-    expect(payload?.capabilities?.voice?.voice.reason).toContain("Try again in a few minutes.");
+    expect(payload?.capabilities?.voice?.voice.reason).toBe("Voice mode has been removed");
     await server.close();
   });
   test("routes inbound terminal frames to session.handleBinaryFrame", async () => {

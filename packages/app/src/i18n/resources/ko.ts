@@ -167,16 +167,9 @@ export const ko: TranslationResources = {
       interrupt: "중단",
     },
     voice: {
-      enableVoiceMode: "음성 모드 켜기",
-      voiceMode: "음성 모드",
-      unmuteVoiceMode: "음성 모드 음소거 해제",
-      muteVoiceMode: "음성 모드 음소거",
       stopDictation: "받아쓰기 중지",
       startDictation: "받아쓰기 시작",
-      unmuteVoice: "음성 음소거 해제",
-      muteVoice: "음성 음소거",
       dictation: "받아쓰기",
-      interruptBeforeVoice: "음성 모드를 시작하기 전에 에이전트를 중단하세요",
     },
     attachments: {
       addImage: "이미지 추가",
@@ -1874,13 +1867,6 @@ export const ko: TranslationResources = {
       copied: "복사됨",
     },
   },
-  realtimeVoice: {
-    actions: {
-      mute: "실시간 음성 음소거",
-      unmute: "실시간 음성 음소거 해제",
-      stop: "실시간 음성 중지 및 턴 중단",
-    },
-  },
   rewind: {
     tooltip: "이 메시지로 되감기",
     warning: "이 작업은 되돌릴 수 없습니다",
@@ -2354,19 +2340,11 @@ export const ko: TranslationResources = {
       unknownProvider: "{{provider}}을(를) 설정하려면 앱을 업데이트하세요",
       sites: {
         dictationStt: "음성 텍스트 변환",
-        voiceModeStt: "듣기",
-        voiceModeTts: "말하기",
       },
       dictation: {
         title: "받아쓰기",
         enabled: "받아쓰기",
         enabledHint: "입력하는 대신 메시지 상자에 말하세요",
-      },
-      voiceMode: {
-        title: "음성 모드",
-        info: "음성 모드는 말한 내용을 텍스트로 옮기고 에이전트의 답변을 소리 내어 읽어 줍니다.",
-        enabled: "음성 모드",
-        enabledHint: "손을 쓰지 않고 에이전트와 대화하세요",
       },
       openai: {
         apiKey: "API 키",
@@ -2668,12 +2646,10 @@ export const ko: TranslationResources = {
         cycleTheme: "테마 순환",
         focusMessageInput: "메시지 입력란에 포커스",
         cycleAgentMode: "에이전트 모드 전환",
-        toggleVoiceMode: "음성 모드 토글",
         startStopDictation: "받아쓰기 시작/중지",
         interruptAgent: "에이전트 중단",
         sendMessage: "메시지 보내기",
         queueMessage: "메시지 대기열에 추가",
-        muteUnmuteVoiceMode: "음성 모드 음소거/해제",
         switchProject: "프로젝트 전환",
       },
       helpNotes: {

@@ -6,8 +6,8 @@ import { connectNewWorkspaceDaemonClient } from "./new-workspace";
 import { getServerId } from "./server-id";
 import { expectSettingsHeader, openHostSection, openSettingsHost } from "./settings";
 
-export type SpeechSiteLabel = "Speech-to-text" | "Listening" | "Speaking";
-type SpeechSiteId = "dictation.stt" | "voiceMode.stt" | "voiceMode.tts";
+export type SpeechSiteLabel = "Speech-to-text";
+type SpeechSiteId = "dictation.stt";
 
 export async function openVoiceSettings(page: Page): Promise<void> {
   const serverId = getServerId();

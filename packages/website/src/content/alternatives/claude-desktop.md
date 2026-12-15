@@ -87,7 +87,7 @@ Mixer also gives each worktree its own dev server URL. Two agents running their 
 
 ## Voice
 
-Mixer supports dictation and realtime voice mode. Speech-to-text and text-to-speech can run locally on your device.
+Mixer supports dictation with local speech-to-text.
 
 Claude supports voice in Claude's own mobile and app surfaces. Claude Code itself is available in Claude Desktop, terminal, IDE, web, and mobile Remote Control workflows.
 
@@ -116,7 +116,7 @@ Claude supports voice in Claude's own mobile and app surfaces. Claude Code itsel
 | Per-worktree dev server URLs | Yes (`web--fix-auth--my-app.localhost`)                                                            | No                                               |
 | Plan usage                   | Yes                                                                                                | -                                                |
 | Plugins                      | Yes (new screens, panels, agent hooks, and providers, one plugin runs on desktop, web, and mobile) | No                                               |
-| Voice                        | Yes (local dictation, realtime voice)                                                              | Yes (in Claude's mobile and app surfaces)        |
+| Voice                        | Local dictation                                                                                    | Yes (in Claude's mobile and app surfaces)        |
 | Telemetry                    | None                                                                                               | -                                                |
 
 See also: [Mixer vs Codex App](/alternatives/codex-app), [Mixer vs OpenCode Desktop](/alternatives/opencode-desktop), [Mixer vs Conductor](/alternatives/conductor).

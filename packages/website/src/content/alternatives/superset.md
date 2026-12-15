@@ -88,7 +88,7 @@ Superset has a free individual tier. Team features, remote access, and integrati
 | Per-worktree dev server URLs | Yes (`web--fix-auth--my-app.localhost`)                                                            | Port detection                                                        |
 | Plan usage                   | Yes                                                                                                | -                                                                     |
 | Plugins                      | Yes (new screens, panels, agent hooks, and providers, one plugin runs on desktop, web, and mobile) | No                                                                    |
-| Voice                        | Yes (local dictation, realtime voice)                                                              | -                                                                     |
+| Voice                        | Local dictation                                                                                    | -                                                                     |
 | Telemetry                    | None                                                                                               | -                                                                     |
 
 See also: [Mixer vs Conductor](/alternatives/conductor), [Mixer vs OpenChamber](/alternatives/openchamber), [Mixer vs Happy Coder](/alternatives/happy-coder).

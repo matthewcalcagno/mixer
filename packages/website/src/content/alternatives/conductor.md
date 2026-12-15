@@ -68,11 +68,11 @@ Mixer also gives each worktree its own dev server URL. Two agents running their 
 
 ## Mobile
 
-The mobile app is the full app, native on iOS and Android, with full feature parity with desktop. Conductor lists its mobile app as coming soon under the Pro plan.
+Conductor lists its mobile app as coming soon under the Pro plan.
 
 ## Voice
 
-Mixer supports local speech-to-text and text-to-speech. Conductor does not currently document a voice interface.
+Mixer supports dictation with local speech-to-text. Conductor does not currently document a voice interface.
 
 ## Comparison
 
@@ -99,7 +99,7 @@ Mixer supports local speech-to-text and text-to-speech. Conductor does not curre
 | Per-worktree dev server URLs | Yes (`web--fix-auth--my-app.localhost`)                                                            | -                                       |
 | Plan usage                   | Yes                                                                                                | -                                       |
 | Plugins                      | Yes (new screens, panels, agent hooks, and providers, one plugin runs on desktop, web, and mobile) | No                                      |
-| Voice                        | Yes (local dictation, realtime voice)                                                              | -                                       |
+| Voice                        | Local dictation                                                                                    | -                                       |
 | Telemetry                    | None                                                                                               | -                                       |
 
 See also: [Mixer vs Superset](/alternatives/superset), [Mixer vs OpenChamber](/alternatives/openchamber), [Mixer vs Happy Coder](/alternatives/happy-coder).

@@ -50,8 +50,6 @@ export interface MixerToolCatalog {
 export interface MixerToolRuntimeContext {
   callerAgentId?: string;
   mixerToolPolicy?: ProviderMixerToolsPolicy;
-  enableVoiceTools?: boolean;
-  voiceOnly?: boolean;
 }
 
 export type MixerToolCatalogFactory = (

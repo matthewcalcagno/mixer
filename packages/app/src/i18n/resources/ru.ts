@@ -169,16 +169,9 @@ export const ru: TranslationResources = {
       interrupt: "Прервать",
     },
     voice: {
-      enableVoiceMode: "Включить голосовой режим",
-      voiceMode: "Голосовой режим",
-      unmuteVoiceMode: "Включить голосовой режим",
-      muteVoiceMode: "Отключить голосовой режим",
       stopDictation: "Остановить диктовку",
       startDictation: "Начать диктовку",
-      unmuteVoice: "Включить звук",
-      muteVoice: "Отключить голос",
       dictation: "Диктовка",
-      interruptBeforeVoice: "Остановите агента перед запуском голосового режима",
     },
     attachments: {
       addImage: "Добавить изображение",
@@ -1897,13 +1890,6 @@ export const ru: TranslationResources = {
       copied: "Скопировано",
     },
   },
-  realtimeVoice: {
-    actions: {
-      mute: "Отключить микрофон в голосовом режиме реального времени",
-      unmute: "Включить микрофон в голосовом режиме реального времени",
-      stop: "Остановить голосовой режим реального времени и прервать текущий ответ",
-    },
-  },
   rewind: {
     tooltip: "Вернуться к этому сообщению",
     warning: "Это действие нельзя отменить.",
@@ -2377,19 +2363,11 @@ export const ru: TranslationResources = {
       unknownProvider: "Обновите приложение, чтобы настроить {{provider}}",
       sites: {
         dictationStt: "Распознавание речи",
-        voiceModeStt: "Прослушивание",
-        voiceModeTts: "Озвучивание",
       },
       dictation: {
         title: "Диктовка",
         enabled: "Диктовка",
         enabledHint: "Говорите в поле сообщения вместо набора текста",
-      },
-      voiceMode: {
-        title: "Голосовой режим",
-        info: "Голосовой режим расшифровывает вашу речь и зачитывает ответы агента вслух.",
-        enabled: "Голосовой режим",
-        enabledHint: "Общайтесь с агентами без рук",
       },
       openai: {
         apiKey: "API-ключ",
@@ -2699,12 +2677,10 @@ export const ru: TranslationResources = {
         cycleTheme: "Переключить тему",
         focusMessageInput: "Перейти к полю ввода сообщения",
         cycleAgentMode: "Переключить режим агента",
-        toggleVoiceMode: "Переключить голосовой режим",
         startStopDictation: "Начать/остановить диктовку",
         interruptAgent: "Прервать агента",
         sendMessage: "Отправить сообщение",
         queueMessage: "Поставить сообщение в очередь",
-        muteUnmuteVoiceMode: "Выключить/включить звук в голосовом режиме",
         switchProject: "Сменить проект",
       },
       helpNotes: {

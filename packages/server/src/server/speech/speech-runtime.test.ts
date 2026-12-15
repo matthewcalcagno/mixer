@@ -50,24 +50,6 @@ function createStubStt(id: string): SpeechToTextProvider {
   };
 }
 
-function createStubTts(id: string): TextToSpeechProvider {
-  return {
-    id,
-    synthesizeSpeech: vi.fn(async () => {
-      throw new Error("not used in this test");
-    }),
-  };
-}
-
-function createStubTurnDetection(id: string): TurnDetectionProvider {
-  return {
-    id,
-    createSession: vi.fn(() => {
-      throw new Error("not used in this test");
-    }),
-  };
-}
-
 function rejectWhenAborted(signal?: AbortSignal): Promise<never> {
   return new Promise((_resolve, reject) => {
     signal?.addEventListener("abort", () => reject(signal.reason), { once: true });
@@ -90,84 +72,6 @@ describe("createSpeechService readiness", () => {
     ensureSherpaOnnxModelMock.mockReset();
     ensureSherpaOnnxModelMock.mockResolvedValue("");
     initializeLocalSpeechServicesMock.mockReset();
-  });
-
-  it("keeps voice feature available when only dictation is enabled and ready", async () => {
-    const dictationStt = createStubStt("dictation-local");
-
-    initializeLocalSpeechServicesMock.mockResolvedValue({
-      turnDetectionService: null,
-      sttService: null,
-      ttsService: null,
-      dictationSttService: dictationStt,
-      localVoiceTtsProvider: null,
-      localModelConfig: null,
-      availability: {
-        configured: false,
-        modelsDir: null,
-      },
-      cleanup: () => {},
-    });
-
-    const runtime = createSpeechService({
-      logger: pino({ level: "silent" }),
-      speechConfig: createSpeechConfig({
-        dictationStt: { provider: "local", enabled: true, explicit: true },
-        voiceTurnDetection: { provider: "local", enabled: false, explicit: true },
-        voiceStt: { provider: "local", enabled: false, explicit: true },
-        voiceTts: { provider: "local", enabled: false, explicit: true },
-      }),
-    });
-    runtime.start();
-    await runtime.ready;
-
-    const readiness = runtime.getReadiness();
-    expect(readiness.dictation.available).toBe(true);
-    expect(readiness.realtimeVoice.reasonCode).toBe("disabled");
-    expect(readiness.voiceFeature.available).toBe(true);
-    expect(readiness.voiceFeature.reasonCode).toBe("ready");
-
-    await runtime.stop();
-  });
-
-  it("keeps voice feature available when only realtime voice is enabled and ready", async () => {
-    const voiceStt = createStubStt("voice-local");
-    const voiceTts = createStubTts("tts-local");
-    const turnDetection = createStubTurnDetection("turn-local");
-
-    initializeLocalSpeechServicesMock.mockResolvedValue({
-      turnDetectionService: turnDetection,
-      sttService: voiceStt,
-      ttsService: voiceTts,
-      dictationSttService: null,
-      localVoiceTtsProvider: voiceTts,
-      localModelConfig: null,
-      availability: {
-        configured: false,
-        modelsDir: null,
-      },
-      cleanup: () => {},
-    });
-
-    const runtime = createSpeechService({
-      logger: pino({ level: "silent" }),
-      speechConfig: createSpeechConfig({
-        dictationStt: { provider: "local", enabled: false, explicit: true },
-        voiceTurnDetection: { provider: "local", enabled: true, explicit: true },
-        voiceStt: { provider: "local", enabled: true, explicit: true },
-        voiceTts: { provider: "local", enabled: true, explicit: true },
-      }),
-    });
-    runtime.start();
-    await runtime.ready;
-
-    const readiness = runtime.getReadiness();
-    expect(readiness.realtimeVoice.available).toBe(true);
-    expect(readiness.dictation.reasonCode).toBe("disabled");
-    expect(readiness.voiceFeature.available).toBe(true);
-    expect(readiness.voiceFeature.reasonCode).toBe("ready");
-
-    await runtime.stop();
   });
 
   it("aborts and joins an in-flight model download when stopped", async () => {

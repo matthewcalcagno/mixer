@@ -169,16 +169,9 @@ export const ptBR: TranslationResources = {
       interrupt: "Interromper",
     },
     voice: {
-      enableVoiceMode: "Ativar modo de voz",
-      voiceMode: "Modo de voz",
-      unmuteVoiceMode: "Ativar som do modo de voz",
-      muteVoiceMode: "Silenciar modo de voz",
       stopDictation: "Parar ditado",
       startDictation: "Iniciar ditado",
-      unmuteVoice: "Ativar som da voz",
-      muteVoice: "Silenciar voz",
       dictation: "Ditado",
-      interruptBeforeVoice: "Interrompa o agente antes de iniciar o modo de voz",
     },
     attachments: {
       addImage: "Adicionar imagem",
@@ -1898,13 +1891,6 @@ export const ptBR: TranslationResources = {
       copied: "Copiado",
     },
   },
-  realtimeVoice: {
-    actions: {
-      mute: "Silenciar voz em tempo real",
-      unmute: "Ativar voz em tempo real",
-      stop: "Parar voz em tempo real e interromper a resposta",
-    },
-  },
   rewind: {
     tooltip: "Voltar para esta mensagem",
     warning: "Esta ação não pode ser desfeita",
@@ -2377,19 +2363,11 @@ export const ptBR: TranslationResources = {
       unknownProvider: "Atualize o app para configurar {{provider}}",
       sites: {
         dictationStt: "Fala para texto",
-        voiceModeStt: "Escuta",
-        voiceModeTts: "Fala",
       },
       dictation: {
         title: "Ditado",
         enabled: "Ditado",
         enabledHint: "Fale na caixa de mensagem em vez de digitar",
-      },
-      voiceMode: {
-        title: "Modo de voz",
-        info: "O modo de voz transcreve o que você diz e lê em voz alta as respostas do agente.",
-        enabled: "Modo de voz",
-        enabledHint: "Converse com seus agentes sem usar as mãos",
       },
       openai: {
         apiKey: "Chave de API",
@@ -2693,12 +2671,10 @@ export const ptBR: TranslationResources = {
         cycleTheme: "Alternar tema",
         focusMessageInput: "Focar entrada de mensagem",
         cycleAgentMode: "Alternar modo do agente",
-        toggleVoiceMode: "Alternar modo de voz",
         startStopDictation: "Iniciar/parar ditado",
         interruptAgent: "Interromper agente",
         sendMessage: "Enviar mensagem",
         queueMessage: "Enfileirar mensagem",
-        muteUnmuteVoiceMode: "Silenciar/ativar modo de voz",
         switchProject: "Trocar projeto",
       },
       helpNotes: {

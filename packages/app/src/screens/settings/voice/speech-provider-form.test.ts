@@ -4,7 +4,7 @@ import { openSpeechProviderForm, type SpeechProviderFormSnapshot } from "./speec
 
 function open(overrides: Partial<SpeechProviderFormSnapshot> = {}) {
   return openSpeechProviderForm({
-    siteId: "voiceMode.stt",
+    siteId: "dictation.stt",
     site: { provider: "local" },
     envOverrides: {},
     ...overrides,
@@ -28,12 +28,12 @@ describe("speech provider form", () => {
     expect(form.getState()).toMatchObject({ language: "fr", canSave: false });
     form.setLanguage(" de ");
     expect(await savedPatch(form)).toEqual({
-      voiceMode: { stt: { provider: "local", language: "de" } },
+      dictation: { stt: { provider: "local", language: "de" } },
     });
     const clear = open({ site: { provider: "local", language: "fr" } });
     clear.setLanguage("");
     expect(await savedPatch(clear)).toEqual({
-      voiceMode: { stt: { provider: "local", language: null } },
+      dictation: { stt: { provider: "local", language: null } },
     });
   });
 
@@ -47,7 +47,7 @@ describe("speech provider form", () => {
       });
       form.setProvider(provider === "local" ? "openai" : "local");
       expect(await savedPatch(form)).toEqual({
-        voiceMode: { stt: { provider: provider === "local" ? "openai" : "local", language: "fr" } },
+        dictation: { stt: { provider: provider === "local" ? "openai" : "local", language: "fr" } },
       });
     }
   });
@@ -55,14 +55,14 @@ describe("speech provider form", () => {
   it("keeps env-controlled language read-only after switching providers", async () => {
     const form = open({
       site: { provider: "local", language: "fr" },
-      envOverrides: { "features.voiceMode.stt.language": "MIXER_VOICE_LANGUAGE" },
+      envOverrides: { "features.dictation.stt.language": "MIXER_DICTATION_LANGUAGE" },
     });
     form.setProvider("openai");
     expect(form.getState().fields.language).toEqual({
-      envVar: "MIXER_VOICE_LANGUAGE",
+      envVar: "MIXER_DICTATION_LANGUAGE",
       readOnly: true,
     });
-    expect(await savedPatch(form)).toEqual({ voiceMode: { stt: { provider: "openai" } } });
+    expect(await savedPatch(form)).toEqual({ dictation: { stt: { provider: "openai" } } });
   });
 
   it("switches a site to OpenAI with a key and base URL", async () => {
@@ -74,7 +74,7 @@ describe("speech provider form", () => {
     form.setBaseUrl("http://127.0.0.1:9999/v1");
 
     expect(await savedPatch(form)).toEqual({
-      voiceMode: {
+      dictation: {
         stt: { provider: "openai", apiKey: "sk-test", baseUrl: "http://127.0.0.1:9999/v1" },
       },
     });
@@ -114,13 +114,13 @@ describe("speech provider form", () => {
     const form = open({
       site: { provider: "openai", hasApiKey: false },
       envOverrides: {
-        "features.voiceMode.stt.provider": "MIXER_VOICE_STT_PROVIDER",
-        "features.voiceMode.stt.model": "STT_MODEL",
-        "features.voiceMode.stt.apiKey": "OPENAI_API_KEY",
+        "features.dictation.stt.provider": "MIXER_DICTATION_STT_PROVIDER",
+        "features.dictation.stt.model": "STT_MODEL",
+        "features.dictation.stt.apiKey": "OPENAI_API_KEY",
       },
     });
     expect(form.getState().fields).toMatchObject({
-      provider: { envVar: "MIXER_VOICE_STT_PROVIDER", readOnly: true },
+      provider: { envVar: "MIXER_DICTATION_STT_PROVIDER", readOnly: true },
       model: { envVar: "STT_MODEL", readOnly: true },
       apiKey: { envVar: "OPENAI_API_KEY", readOnly: false },
       baseUrl: { envVar: null, readOnly: false },
@@ -132,13 +132,13 @@ describe("speech provider form", () => {
 
     expect(form.getState().provider).toBe("openai");
     expect(await savedPatch(form)).toEqual({
-      voiceMode: { stt: { provider: "openai", apiKey: "sk-saved" } },
+      dictation: { stt: { provider: "openai", apiKey: "sk-saved" } },
     });
   });
 
   it("does not apply the saved provider's env vars to another provider", () => {
     const form = open({
-      envOverrides: { "features.voiceMode.stt.model": "MIXER_VOICE_LOCAL_STT_MODEL" },
+      envOverrides: { "features.dictation.stt.model": "MIXER_DICTATION_LOCAL_STT_MODEL" },
     });
     expect(form.getState().fields.model.readOnly).toBe(true);
 
@@ -148,10 +148,10 @@ describe("speech provider form", () => {
   });
 
   it("keeps the input and allows a retry after a failed save", async () => {
-    const form = open({ siteId: "voiceMode.tts" });
+    const form = open();
     form.setProvider("openai");
     form.setApiKey("sk-test");
-    form.setVoice("nova");
+    form.setLanguage("fr");
     const failure = new Error("disk full");
 
     const result = await form.save(async () => {
@@ -163,12 +163,12 @@ describe("speech provider form", () => {
     expect(form.getState()).toMatchObject({
       provider: "openai",
       apiKey: "sk-test",
-      voice: "nova",
+      language: "fr",
       saving: false,
       canSave: true,
     });
     expect(await savedPatch(form)).toEqual({
-      voiceMode: { tts: { provider: "openai", apiKey: "sk-test", voice: "nova" } },
+      dictation: { stt: { provider: "openai", apiKey: "sk-test", language: "fr" } },
     });
   });
 });

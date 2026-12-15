@@ -3,12 +3,11 @@ import type { SpeechSettings, SpeechSettingsPatch } from "@mixer/protocol/speech
 import {
   PersistedConfigSchema,
   SpeechSttConfigSchema,
-  SpeechTtsConfigSchema,
   type PersistedConfig,
 } from "../persisted-config.js";
 import { resolveRequestedSpeechProviders, resolveSpeechConfig } from "./speech-config-resolver.js";
 import type { SpeechService } from "./speech-runtime.js";
-import { LocalSttModelIdSchema, LocalTtsModelIdSchema } from "./providers/local/models.js";
+import { LocalSttModelIdSchema } from "./providers/local/models.js";
 
 interface SpeechRead {
   features: SpeechSettings;
@@ -39,7 +38,6 @@ export function createSpeechSettingsOwner(params: {
 
 export function readSpeechSettings(persisted: PersistedConfig, env: NodeJS.ProcessEnv): SpeechRead {
   const dictation = persisted.features?.dictation;
-  const voiceMode = persisted.features?.voiceMode;
   const providers = resolveRequestedSpeechProviders({ persisted, env });
   const envOverrides: Record<string, string> = {};
   const recordOverride = (path: string, names: string[], fallback?: unknown) => {
@@ -48,31 +46,18 @@ export function readSpeechSettings(persisted: PersistedConfig, env: NodeJS.Proce
     if (name) envOverrides[path] = name;
   };
   recordOverride("features.dictation.enabled", ["MIXER_DICTATION_ENABLED"]);
-  recordOverride("features.voiceMode.enabled", ["MIXER_VOICE_MODE_ENABLED"]);
-  recordOverride("features.voiceMode.turnDetection.provider", [
-    "MIXER_VOICE_TURN_DETECTION_PROVIDER",
-  ]);
-
   function readSite(
     site: Record<string, unknown> | undefined,
     provider: string,
     path: string,
-    kind: "stt" | "tts",
     providerEnv: string,
     localModelEnv: string,
   ) {
     recordOverride(`${path}.provider`, [providerEnv]);
     const configured = site?.provider === provider ? site : undefined;
     const { apiKey, ...fields } = configured ?? {};
-    const openaiModelEnv = kind === "stt" ? "STT_MODEL" : "TTS_MODEL";
-    recordOverride(`${path}.model`, [provider === "openai" ? openaiModelEnv : localModelEnv]);
-    if (kind === "stt") {
-      const languageVars =
-        path === "features.dictation.stt"
-          ? ["MIXER_DICTATION_LANGUAGE"]
-          : ["MIXER_VOICE_LANGUAGE", "MIXER_DICTATION_LANGUAGE"];
-      recordOverride(`${path}.language`, languageVars);
-    }
+    recordOverride(`${path}.model`, [provider === "openai" ? "STT_MODEL" : localModelEnv]);
+    recordOverride(`${path}.language`, ["MIXER_DICTATION_LANGUAGE"]);
     if (provider === "openai") {
       for (const [field, suffix] of [
         ["apiKey", "API_KEY"],
@@ -80,16 +65,11 @@ export function readSpeechSettings(persisted: PersistedConfig, env: NodeJS.Proce
       ] as const) {
         recordOverride(
           `${path}.${field}`,
-          [`OPENAI_${kind.toUpperCase()}_${suffix}`, `OPENAI_${suffix}`],
+          [`OPENAI_STT_${suffix}`, `OPENAI_${suffix}`],
           configured?.[field],
         );
       }
-      if (kind === "stt") {
-        recordOverride(`${path}.confidenceThreshold`, ["STT_CONFIDENCE_THRESHOLD"]);
-      } else recordOverride(`${path}.voice`, ["TTS_VOICE"]);
-    } else if (kind === "tts") {
-      recordOverride(`${path}.speakerId`, ["MIXER_VOICE_LOCAL_TTS_SPEAKER_ID"]);
-      recordOverride(`${path}.speed`, ["MIXER_VOICE_LOCAL_TTS_SPEED"]);
+      recordOverride(`${path}.confidenceThreshold`, ["STT_CONFIDENCE_THRESHOLD"]);
     }
     return {
       ...fields,
@@ -108,39 +88,12 @@ export function readSpeechSettings(persisted: PersistedConfig, env: NodeJS.Proce
           dictation?.stt,
           providers.dictationStt.provider,
           "features.dictation.stt",
-          "stt",
           "MIXER_DICTATION_STT_PROVIDER",
           "MIXER_DICTATION_LOCAL_STT_MODEL",
         ),
       },
-      voiceMode: {
-        enabled: providers.voiceStt.enabled !== false,
-        ...(voiceMode?.llm ? { llm: voiceMode.llm } : {}),
-        ...(voiceMode?.turnDetection
-          ? {
-              turnDetection: {
-                ...voiceMode.turnDetection,
-                provider: providers.voiceTurnDetection.provider,
-              },
-            }
-          : {}),
-        stt: readSite(
-          voiceMode?.stt,
-          providers.voiceStt.provider,
-          "features.voiceMode.stt",
-          "stt",
-          "MIXER_VOICE_STT_PROVIDER",
-          "MIXER_VOICE_LOCAL_STT_MODEL",
-        ),
-        tts: readSite(
-          voiceMode?.tts,
-          providers.voiceTts.provider,
-          "features.voiceMode.tts",
-          "tts",
-          "MIXER_VOICE_TTS_PROVIDER",
-          "MIXER_VOICE_LOCAL_TTS_MODEL",
-        ),
-      },
+      // COMPAT(removed-voice-mode): older clients require these settings fields.
+      voiceMode: { enabled: false, stt: { provider: "local" }, tts: { provider: "local" } },
     },
     envOverrides,
   };
@@ -156,22 +109,15 @@ function mergeFields(current: Record<string, unknown> | undefined, patch: Record
   return next;
 }
 
-function mergeSite(
-  current: Record<string, unknown> | undefined,
-  patch: Record<string, unknown>,
-  kind: "stt" | "tts",
-) {
+function mergeSite(current: Record<string, unknown> | undefined, patch: Record<string, unknown>) {
   const providerChanged =
     patch.provider !== undefined && patch.provider !== (current?.provider ?? "local");
   const next = mergeFields(providerChanged ? undefined : current, patch);
   next.provider ??= "local";
-  const site = (kind === "stt" ? SpeechSttConfigSchema : SpeechTtsConfigSchema).parse(next);
+  const site = SpeechSttConfigSchema.parse(next);
   if (site.provider === "local" && site.model !== undefined) {
-    const schema = kind === "stt" ? LocalSttModelIdSchema : LocalTtsModelIdSchema;
-    if (!schema.safeParse(site.model).success) {
-      throw new Error(
-        `Unknown local ${kind === "stt" ? "speech-to-text" : "voice"} model: ${site.model}`,
-      );
+    if (!LocalSttModelIdSchema.safeParse(site.model).success) {
+      throw new Error(`Unknown local speech-to-text model: ${site.model}`);
     }
   }
   return site;
@@ -185,18 +131,8 @@ export function mergeSpeechSettingsPatch(
   if (patch.dictation) {
     const { stt, ...rest } = patch.dictation;
     const next = mergeFields(features.dictation, rest);
-    if (stt) next.stt = mergeSite(features.dictation?.stt, stt, "stt");
+    if (stt) next.stt = mergeSite(features.dictation?.stt, stt);
     features.dictation = PersistedConfigSchema.shape.features.unwrap().shape.dictation.parse(next);
-  }
-  if (patch.voiceMode) {
-    const { stt, tts, llm, turnDetection, ...rest } = patch.voiceMode;
-    const next = mergeFields(features.voiceMode, rest);
-    if (stt) next.stt = mergeSite(features.voiceMode?.stt, stt, "stt");
-    if (tts) next.tts = mergeSite(features.voiceMode?.tts, tts, "tts");
-    if (llm) next.llm = mergeFields(features.voiceMode?.llm, llm);
-    if (turnDetection)
-      next.turnDetection = mergeFields(features.voiceMode?.turnDetection, turnDetection);
-    features.voiceMode = PersistedConfigSchema.shape.features.unwrap().shape.voiceMode.parse(next);
   }
   return { ...persisted, features };
 }

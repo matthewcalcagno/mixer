@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { KeyboardActionId } from "./actions";
 
 export const EDITOR_LAYOUT_ACTIONS = new Set<KeyboardActionId>([
+  "command-center.files",
   "sidebar.toggle.left",
   "sidebar.toggle.right",
   "workspace.tab.menu.open",

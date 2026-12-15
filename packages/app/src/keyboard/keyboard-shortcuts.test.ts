@@ -178,14 +178,6 @@ describe("keyboard-shortcuts", () => {
     });
   });
 
-  it("keeps voice mode available without conflicting with the split shortcuts", () => {
-    expectShortcutResolution({
-      event: { key: "D", code: "KeyD", metaKey: true, shiftKey: true, altKey: true },
-      context: { isMac: true, focusScope: "message-input" },
-      action: "message-input.action",
-      payload: { kind: "voice-toggle" },
-    });
-  });
   const matchingCases: MatchingShortcutCase[] = [
     {
       name: "matches Cmd+O to open project",
@@ -387,13 +379,6 @@ describe("keyboard-shortcuts", () => {
       context: { focusScope: "message-input" },
       action: "message-input.action",
       payload: { kind: "mode-cycle" },
-    },
-    {
-      name: "routes space to voice mute toggle outside editable scopes",
-      event: { key: " ", code: "Space" },
-      context: { focusScope: "other" },
-      action: "message-input.action",
-      payload: { kind: "voice-mute-toggle" },
     },
     {
       name: "routes Escape to agent interrupt outside terminal focus",

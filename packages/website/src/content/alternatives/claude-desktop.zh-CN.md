@@ -87,7 +87,7 @@ Mixer 还为每个 worktree 提供独立的开发服务器 URL。两个 Agent �
 
 ## 语音 {#voice}
 
-Mixer 支持语音输入和实时语音模式。语音转文字和文字转语音都可以在你的设备上本地运行。
+Mixer 支持本地语音转文字，可以用来听写。
 
 Claude 在其自己的移动端和应用界面中支持语音。Claude Code 本身可以在 Claude Desktop、终端、IDE、Web 以及移动端 Remote Control 工作流中使用。
 
@@ -116,7 +116,7 @@ Claude 在其自己的移动端和应用界面中支持语音。Claude Code 本�
 | 每个 worktree 的开发服务器 URL | 是（`web--fix-auth--my-app.localhost`）                                            | 否                                       |
 | 套餐用量                       | 是                                                                                 | -                                        |
 | 插件                           | 是（新界面、面板、Agent hook 和 Provider，同一个插件可在桌面端、Web 和移动端运行） | 否                                       |
-| 语音                           | 是（本地语音输入、实时语音）                                                       | 是（在 Claude 的移动端和应用界面中）     |
+| 语音                           | 本地听写                                                                           | 是（在 Claude 的移动端和应用界面中）     |
 | 遥测                           | 无                                                                                 | -                                        |
 
 另请参阅：[Mixer 与 Codex App 对比](/alternatives/codex-app)、[Mixer 与 OpenCode Desktop 对比](/alternatives/opencode-desktop)、[Mixer 与 Conductor 对比](/alternatives/conductor)。
