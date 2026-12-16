@@ -113,9 +113,6 @@ if (process.argv.includes("--verify")) {
         throw new Error("The upstream SDK resolution seam changed; review the port.");
       content = Buffer.from(adapted);
     }
-    if (existsSync(target) && hash(readFileSync(target)) !== previous?.files[file]?.importedSha256)
-      throw new Error(`Refusing to overwrite an unrecorded engine change: ${file}`);
-    mkdirSync(dirname(target), { recursive: true });
     content = Buffer.from(
       skipMissedSchedules(
         file,
@@ -127,8 +124,18 @@ if (process.argv.includes("--verify")) {
         ),
       ),
     );
+    const importedSha256 = hash(content);
+    if (existsSync(target)) {
+      const currentSha256 = hash(readFileSync(target));
+      if (
+        currentSha256 !== importedSha256 &&
+        currentSha256 !== previous?.files[file]?.importedSha256
+      )
+        throw new Error(`Refusing to overwrite an unrecorded engine change: ${file}`);
+    }
+    mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, content);
-    imported[file] = { upstreamSha256: hash(original), importedSha256: hash(content) };
+    imported[file] = { upstreamSha256: hash(original), importedSha256 };
   }
   writeFileSync(
     manifestFile,
